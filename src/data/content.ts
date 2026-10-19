@@ -70,26 +70,32 @@ export const services: Service[] = [
   },
 ];
 
-export const designThinkingFlow: [string, number, boolean?][] = [
-  ['START', 60],
-  ['BRIEF', 70],
-  ['DESIGN THINKING', 150, true],
-  ['Research', 80],
-  ['Ideación', 90],
-  ['Presentación', 95],
-  ['DESIGN SPRINTS', 150, true],
-  ['Ejecución', 85],
-  ['FINISH', 60],
-];
+/** Flujo Design Thinking — tamaños px exactos (ref. visual) */
+export const designThinkingFlow = [
+  { label: 'START', px: 60 },
+  { label: 'BRIEF', px: 70 },
+  { label: 'DESIGN THINKING', px: 150, stack: true },
+  { label: 'Research', px: 88 },
+  { label: 'Ideación', px: 88 },
+  { label: 'Presentación', px: 88 },
+  { label: 'DESIGN SPRINTS', px: 150 },
+  { label: 'Ejecución', px: 88 },
+  { label: 'FINISH', px: 60 },
+] as const;
 
 export const tools = [
-  { icon: '/images/ecosistema/meta.svg', name: 'Meta' },
-  { icon: '/images/ecosistema/google.svg', name: 'Google' },
-  { icon: '/images/ecosistema/google_analitycs.svg', name: 'Google Analytics' },
-  { icon: '/images/ecosistema/make.svg', name: 'Make' },
-  { icon: '/images/ecosistema/zapier.svg', name: 'Zapier' },
-  { icon: '/images/ecosistema/claude.svg', name: 'Claude' },
-  { icon: '/images/ecosistema/data_studio.svg', name: 'Looker Studio' },
+  { icon: '/images/logos_vf/meta.svg', name: 'Meta' },
+  { icon: '/images/logos_vf/google.svg', name: 'Google' },
+  { icon: '/images/logos_vf/tiktok.svg', name: 'TikTok' },
+  { icon: '/images/logos_vf/analitycs.svg', name: 'Google Analytics' },
+  { icon: '/images/logos_vf/looker.svg', name: 'Looker Studio' },
+  { icon: '/images/logos_vf/make.svg', name: 'Make' },
+  { icon: '/images/logos_vf/zapier.svg', name: 'Zapier' },
+  { icon: '/images/logos_vf/claude.svg', name: 'Claude' },
+  { icon: '/images/logos_vf/gpt.svg', name: 'GPT' },
+  { icon: '/images/logos_vf/gemini.svg', name: 'Gemini' },
+  { icon: '/images/logos_vf/monday.svg', name: 'Monday' },
+  { icon: '/images/logos_vf/suite_creativa.svg', name: 'Suite Creativa' },
 ] as const;
 
 export const brands = [
@@ -100,12 +106,14 @@ export const brands = [
   '/images/marcas/logo_cliente_fusion_digital_5.svg',
   '/images/marcas/logo_cliente_fusion_digital_6.svg',
   '/images/marcas/logo_cliente_fusion_digital_7.svg',
+  '/images/marcas/logo_cliente_fusion_gratto.svg',
+  '/images/marcas/logo_cliente_fusion_vidarq.svg',
 ] as const;
 
 export const enfoqueCards = [
-  { icon: 'mdi:chart-bar', title: 'Decisiones basadas en data', text: 'Cada acción responde a métricas reales y comportamiento del usuario.' },
-  { icon: 'mdi:pencil-outline', title: 'Creatividad orientada a performance', text: 'Contenido diseñado no solo para comunicar, sino para convertir.' },
-  { icon: 'mdi:robot-outline', title: 'Automatización e inteligencia artificial', text: 'Procesos y herramientas que mejoran eficiencia y escalabilidad.' },
+  { icon: 'mdi:pencil-outline', title: ['Creatividad orientada a', 'performance'], text: 'Contenido diseñado no solo para comunicar, sino para convertir.' },
+  { icon: 'mdi:chart-bar', title: ['Estrategias basadas', 'en data'], text: 'Cada acción responde a métricas reales y comportamiento del usuario.' },
+  { icon: 'mdi:robot-outline', title: ['Automatización e', 'Inteligencia Artificial'], text: 'Procesos y herramientas que mejoran eficiencia y escalabilidad.' },
 ] as const;
 
 export const generamosCards = [

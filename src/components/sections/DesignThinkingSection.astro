@@ -4,23 +4,24 @@ import { designThinkingFlow, designSteps } from '../../data/content';
 ---
 
 <Panel id="designthinking" class="scene" transition="flip" bgIntensity={2}>
-  <div class="wrap">
+  <div class="wrap dtf-wrap">
     <h2 class="dt-title">Design <span class="dtk">thinking</span></h2>
     <div class="dt-bar"></div>
     <div class="dt-team">Equipo<br><b>Multidisciplinario</b></div>
-    <div class="dt-flow" id="dtFlow">
-      {designThinkingFlow.map(([label, size, isBig]) => (
+
+    <div class="dtf" id="dtFlow">
+      {designThinkingFlow.map((node) => (
         <div
-          class:list={['dt-c', isBig && 'big']}
-          style={`width:${size}px;height:${size}px`}
-        >
-          {label}
-        </div>
+          class:list={['dtf-node', node.px >= 140 && 'dtf-node--lg']}
+          style={`width:${node.px}px;height:${node.px}px`}
+          set:html={'stack' in node && node.stack ? node.label.replace(' ', '<br>') : node.label}
+        />
       ))}
     </div>
+
     <div class="dt-steps">
       {designSteps.map((text, index) => (
-        <div class="dt-step rv">
+        <div class="dt-step">
           <div class="lbl">STEP #{index + 1}</div>
           <p>{text}</p>
         </div>

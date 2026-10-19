@@ -60,11 +60,12 @@ const CONTENT_LEAVES = [
   '.sech:not(.fx-words)', '.lead:not(.fx-words)', '.nh', '.dt-title',
   '.mk-title', '.mk-sub', '.ops-text', '.ih', '.ind-track',
   '.vis-sub', '.vis-body', '.vh b', '.vh .it', '.vis-img',
-  '.ecard', '.gcard', '.rcard', '.pcard', '.eco-cap', '.case', '.tool', '.dt-c', '.team-bar',
+  '.ecard', '.gcard', '.rcard', '.pcard', '.eco-cap', '.case', '.tool', '.dtf-node', '.team-bar',
   '.case h3', '.case .meta', '.ecard h3', '.ecard p', '.gcard h3', '.gcard p',
   '.pcard h3', '.pcard p', '.eco-cap h3', '.eco-cap p',
   '.svcard .sv-headline', '.svcard .sv-lead', '.svcard .sv-num', '.svcard .sv-tags',
   '.rcard .big', '.rcard .lbl', '.pt-text', '.sy-title', '.ge-title',
+  '.ge-text', '.ge-bar',
   '.fc-logo', '.fc-url', '.iword-slot',
 ].join(', ');
 
@@ -132,6 +133,7 @@ function killTextFX(inner) {
 function hideContentLeaves(inner) {
   if (!inner) return;
   killTextFX(inner);
+  inner.querySelectorAll('.tw-cursor').forEach((c) => c.remove());
   gsap.set(getContentLeaves(inner), { opacity: 0, y: 28, scale: 0.94, filter: 'blur(3px)' });
   inner.querySelectorAll('.fx-words, .sech, .lead, .nh').forEach((el) => gsap.set(el, { opacity: 1 }));
 }
@@ -149,18 +151,19 @@ function ensureContentVisible(inner) {
   // chars de decode/type: visibles con su texto real
   const glyphs = inner.querySelectorAll('.c, .ch, .tc');
   if (glyphs.length) gsap.set(glyphs, { opacity: 1, y: 0, filter: 'none' });
-  inner.querySelectorAll('.tw-cursor').forEach((c) => { c.style.opacity = 0; });
+  inner.querySelectorAll('.tw-cursor').forEach((c) => c.remove());
   hideInactiveServiceCards(inner);
 }
 
 function applyContentExit(inner, t) {
   if (!inner) return;
   const hide = clamp(t, 0, 1);
+  // Salida más limpia: menos blur/desplazamiento = menos “sombra” de texto
   gsap.set(getContentLeaves(inner), {
     opacity: 1 - hide,
-    y: -hide * 36,
-    scale: 1 - hide * 0.08,
-    filter: hide > 0.2 ? `blur(${hide * 5}px)` : 'none',
+    y: -hide * 12,
+    scale: 1 - hide * 0.03,
+    filter: 'none',
     overwrite: 'auto',
   });
 }
@@ -368,24 +371,8 @@ function updateScrollUI(progress, scroll) {
   if (hint) hint.classList.toggle('is-hidden', scroll > 100);
 }
 
-function updateIsotipo(globalProgress) {
-  const el = document.getElementById('universe-isotipo');
-  if (!el) return;
-  // Se acerca / crece con el recorrido (sustituye al planeta WebGL)
-  const p = clamp(globalProgress, 0, 1);
-  const scale = 0.72 + p * 0.55;
-  const x = 18 - p * 8;
-  const y = Math.sin(p * Math.PI * 2) * 2.5;
-  const opacity = 0.08 + p * 0.1; // tenue en todas las pantallas
-  el.style.setProperty('--iso-x', `${x}%`);
-  el.style.setProperty('--iso-y', `${y}%`);
-  el.style.setProperty('--iso-scale', scale.toFixed(3));
-  el.style.opacity = String(opacity);
-}
-
 function updateBackground(globalProgress, scrollDelta = 0) {
   updateScrollParticles(globalProgress);
-  updateIsotipo(globalProgress);
   if (typeof Galaxy !== 'undefined') {
     Galaxy.setProgress(globalProgress);
     Galaxy.setVelocity(scrollDelta);
@@ -404,6 +391,18 @@ function renderIntro(t) {
   }
   const p = clamp(t, 0, 1);
   introScrollTl.progress(p);
+
+  // Al volver al inicio: restaurar logo/tagline y ocultar portal (evita punto + logo perdido)
+  if (p < 0.04) {
+    gsap.set('.logo', { opacity: 1, scale: 1, visibility: 'visible' });
+    gsap.set('.tagline, .baseline', { opacity: 1, visibility: 'visible' });
+    gsap.set('#portal', {
+      opacity: 0,
+      visibility: 'hidden',
+      width: '0vw',
+      height: '0vh',
+    });
+  }
   syncIntroVideoUi(p);
 }
 
@@ -437,15 +436,21 @@ function updateExperience(globalProgress) {
   const introShare = INTRO_WEIGHT / totalW;
   const blend = INTRO_BLEND;
 
+  const scrollingBack = globalProgress < lastGlobalProgress;
+
   if (globalProgress < introShare - blend) {
     renderIntro(globalProgress / introShare);
     scenePanels.forEach((p) => gsap.set(p, { visibility: 'hidden', opacity: 0 }));
     updateSceneCounter(0);
   } else if (globalProgress < introShare + blend) {
     const t = clamp((globalProgress - (introShare - blend)) / (blend * 2), 0, 1);
-    // La intro se queda en su estado final (sin rebobinar: rebobinarla traía
-    // de vuelta el "FAD" a pantalla) y solo se desvanece encima de la escena 1.
-    renderIntro(1);
+    // Al avanzar: intro en estado final y se desvanece.
+    // Al regresar: rebobinar intro para recuperar logo (sin quedar en negro).
+    if (scrollingBack) {
+      renderIntro(clamp(globalProgress / introShare, 0, 1));
+    } else {
+      renderIntro(1);
+    }
     gsap.set('#intro', { visibility: 'visible', opacity: 1 - t, zIndex: 20 - t * 15 });
     const stage = document.getElementById('stage');
     if (stage) {
@@ -453,7 +458,7 @@ function updateExperience(globalProgress) {
       gsap.set(stage, { visibility: 'visible', opacity: t });
     }
     const sceneP = sceneProgressFromGlobal(globalProgress);
-    renderScenes(sceneP, false);
+    renderScenes(sceneP, scrollingBack);
     gsap.set(scenePanels[0], { opacity: t, visibility: 'visible', zIndex: 10 });
     if (scenePanels[0]?._inner) {
       gsap.set(scenePanels[0]._inner, { scale: 0.78 + t * 0.22, opacity: 1, force3D: true });
@@ -463,14 +468,14 @@ function updateExperience(globalProgress) {
     }
     updateSceneCounter(0);
   } else {
-    gsap.set('#intro', { visibility: 'hidden', opacity: 0 });
+    gsap.set('#intro', { visibility: 'hidden', opacity: 0, pointerEvents: 'none' });
     const stage = document.getElementById('stage');
     if (stage) {
       stage.classList.add('is-active');
-      gsap.set(stage, { visibility: 'visible', opacity: 1 });
+      gsap.set(stage, { visibility: 'visible', opacity: 1, pointerEvents: 'auto' });
     }
     if (introScrollTl) introScrollTl.progress(1);
-    renderScenes(sceneProgressFromGlobal(globalProgress), globalProgress < lastGlobalProgress);
+    renderScenes(sceneProgressFromGlobal(globalProgress), scrollingBack);
   }
 
   const scrollDelta = globalProgress - lastGlobalProgress;
@@ -525,16 +530,32 @@ function renderScenes(sceneProgress, scrollingBack = false) {
     let local = clamp((sceneProgress - segStart) / (segEnd - segStart), 0, 1);
     // finalcover: el texto espera — primero la pantalla se llena de estrellas fugaces
     const contentShowAt = (id === 'vision' || id === 'proceso') ? 0 : (id === 'finalcover' ? 0.34 : CONTENT_SHOW_AT);
-    const fx = (TRANSITIONS[SCENES[i].fx] || fxDeep)(local);
+    let fx = { ...(TRANSITIONS[SCENES[i].fx] || fxDeep)(local) };
+    // Integra: al salir NO acercar el texto (deep sumaba z → “sombra” enorme de ESTRATEGIA)
+    if (id === 'integra' && local > EXIT_START) {
+      const t = (local - EXIT_START) / (1 - EXIT_START);
+      fx = {
+        opacity: 1 - t,
+        z: 0,
+        y: -t * 18,
+        blur: 0,
+        scale: 1 - t * 0.04,
+        rotX: 0,
+        rotY: 0,
+      };
+    }
     const depthZ = fx.z || 0;
     const blur = fx.blur || 0;
 
     const inner = panel._inner;
     const bg = panel.querySelector('.bgfx');
     const baseOpacity = fx.opacity ?? 1;
-    const panelOpacity = i === activeIdx ? baseOpacity : baseOpacity * 0.45;
+    // Vecinos a opacity 0: evita “sombra” de texto (p. ej. Estrategia) al cruzar escenas
+    const panelOpacity = i === activeIdx ? baseOpacity : 0;
 
     panel.classList.toggle('is-active-scene', i === activeIdx && panelOpacity > 0.4);
+
+    const canInteract = i === activeIdx && panelOpacity > 0.4;
 
     gsap.set(panel, {
       visibility: panelOpacity > 0.02 ? 'visible' : 'hidden',
@@ -542,7 +563,7 @@ function renderScenes(sceneProgress, scrollingBack = false) {
       scale: 1,
       filter: 'none',
       zIndex: i === activeIdx ? 20 : 10 + i,
-      pointerEvents: i === activeIdx && panelOpacity > 0.4 ? 'auto' : 'none',
+      pointerEvents: canInteract ? 'auto' : 'none',
       force3D: true,
     });
 
@@ -558,6 +579,7 @@ function renderScenes(sceneProgress, scrollingBack = false) {
       clipPath: fx.clip || 'none',
       filter: blur > 0.12 ? `blur(${blur}px)` : 'none',
       transformOrigin: fx.origin || '50% 50%',
+      pointerEvents: canInteract ? 'auto' : 'none',
       force3D: true,
     });
 
@@ -588,7 +610,7 @@ function renderScenes(sceneProgress, scrollingBack = false) {
       killIdleFloat(inner);
       applyContentExit(inner, (local - CONTENT_HIDE_AT) / (1 - CONTENT_HIDE_AT));
       animatedPanels.delete(id);
-      if (id === 'integra') resetIntegraWords(panel);
+      // No resetIntegraWords aquí: volvía a ESTRATEGIA grande mientras el panel aún se ve
       if (id === 'industrias') stopIndustriasCycle(panel);
       if (id === 'servcards') stopServcardsAuto();
       if (id === 'gestion') resetGestion(panel);
@@ -728,7 +750,13 @@ function scrollToIntro() {
   const driver = document.getElementById('scroll-driver');
   const trigger = scrollTriggerRef || ScrollTrigger.getAll().find((t) => t.trigger === driver);
   if (!trigger || !lenis) return;
-  lenis.scrollTo(trigger.start, { duration: 2.4 });
+  lenis.scrollTo(trigger.start, {
+    duration: 2.4,
+    onComplete: () => {
+      renderIntro(0);
+      updateExperience(0);
+    },
+  });
 }
 
 function scrollToScene(index) {
@@ -743,7 +771,7 @@ function scrollToScene(index) {
   const sceneP = (acc + SCENES[index].weight * 0.42) / TOTAL_WEIGHT;
   const globalP = introShare + sceneP * (1 - introShare);
   const target = trigger.start + globalP * (trigger.end - trigger.start);
-  lenis.scrollTo(target, { duration: 2.4 });
+  lenis.scrollTo(target, { duration: 1.55 });
 }
 
 function initSceneNav() {
@@ -901,15 +929,7 @@ function initGlobalUniverse() {
   layer.appendChild(particleTunnel);
 
   scrollParticleBox = shapes;
-  const startPalette = getPaletteForProgress(0);
-  for (let i = 0; i < 10; i++) {
-    addOneShape(shapes, {
-      depth: Math.random(),
-      colors: startPalette,
-      spawnZ: -280 + Math.random() * 420,
-    });
-  }
-  addEdgeParticles(shapes, EDGE_PARTICLES);
+  // Sin isotipos de ambiente: el video de fondo basta
 }
 
 function updateScrollParticles(progress) {
@@ -967,14 +987,7 @@ function updateScrollParticles(progress) {
       });
     });
 
-    const minCount = 12;
-    while (scrollParticleBox.children.length < minCount && scrollParticleBox.children.length < MAX_PARTICLES) {
-      addOneShape(scrollParticleBox, {
-        depth: Math.random(),
-        colors: palette,
-        spawnZ: -220 + Math.random() * 380,
-      });
-    }
+    // No re-spawnear isotipos pequeños durante el scroll
   }
 
   gsap.set('#stage .stage-ring', { opacity: 0.35 + p * 0.15, force3D: true });
@@ -1032,9 +1045,9 @@ const DECODE_SELECTOR = '.sech, .nh, .lead, .sy-title, .ge-title, .mk-title, .dt
 
 /** Párrafos que se escriben a máquina (preservan <b> y spans internos) */
 const TYPE_SELECTOR = [
-  '.kick', '.ops-text', '.pt-text', '.sy-text', '.ge-text', '.team-bar p',
-  '.case .meta', '.ecard p', '.gcard p', '.pcard p', '.rcard .lbl',
-  '.dt-step p', '.sv-lead', '.eco-cap p', '.pt-item p', '.sy-tool p',
+  '.kick', '.ops-text', '.pt-text', '.sy-text', '.team-bar p',
+  '.case .meta', '.rcard .lbl',
+  '.dt-step p', '.sv-lead', '.eco-cap p', '.sy-tool p',
 ].join(', ');
 
 const DECODE_MAX_DURATION = 1.05;
@@ -1132,7 +1145,12 @@ function typeChars(el, delay = 0) {
     delay,
     ease: 'none',
     onComplete() {
-      gsap.to(caret, { opacity: 0, duration: 0.2, delay: 0.5 });
+      gsap.to(caret, {
+        opacity: 0,
+        duration: 0.2,
+        delay: 0.35,
+        onComplete: () => { if (caret.parentNode) caret.remove(); },
+      });
       el._type = null;
     },
   });
@@ -1194,9 +1212,38 @@ function runTypewriter(el, delay = 0) {
     },
     onComplete() {
       el.classList.remove('is-typing');
-      gsap.to(cursor, { opacity: 0, duration: 0.25, repeat: 5, yoyo: true });
+      gsap.to(cursor, {
+        opacity: 0,
+        duration: 0.25,
+        repeat: 3,
+        yoyo: true,
+        onComplete: () => { if (cursor.parentNode) cursor.remove(); },
+      });
     },
   });
+}
+
+/** Gestión: título + texto + pills + mocks entran juntos (evita que el párrafo salga solo). */
+function playGestionEnter(panel, tl) {
+  const inner = panel._inner || panel;
+  const title = inner.querySelector('.ge-title');
+  if (title) {
+    title.querySelectorAll('.c, .ch, .w').forEach((c) => {
+      gsap.set(c, { opacity: 1, y: 0, filter: 'none' });
+    });
+    gsap.set(title, { opacity: 1 });
+  }
+  const bits = inner.querySelectorAll('.ge-title, .ge-bar, .ge-text, .ge-pill, .gm');
+  bits.forEach((b) => { b._depthSet = true; });
+  tl.from(bits, {
+    opacity: 0,
+    y: 18,
+    duration: 0.55,
+    stagger: 0.045,
+    ease: 'power2.out',
+    immediateRender: true,
+  }, 0);
+  tl.add(() => runGestion(panel), 0.4);
 }
 
 function playPanelEnter(panel, id) {
@@ -1208,11 +1255,24 @@ function playPanelEnter(panel, id) {
   // deja el contenido visible un frame => flash "se ve, desaparece y anima".
   const tl = gsap.timeline({ defaults: { ease: 'power3.out', immediateRender: true } });
 
+  if (id === 'gestion') {
+    playGestionEnter(panel, tl);
+    tl.eventCallback('onComplete', () => {
+      playIdleFloat(inner);
+      settleCardDepth(inner);
+    });
+    return;
+  }
+
   const labels = inner.querySelectorAll('.eyebrow2:not(.sv-eyebrow), .num, .mk-sub');
   const decodeEls = inner.querySelectorAll(DECODE_SELECTOR);
   const lines = inner.querySelectorAll('.fx-ch');
   const typeEls = inner.querySelectorAll(TYPE_SELECTOR);
-  const blocks = inner.querySelectorAll('.ecard, .gcard, .rcard, .pcard, .eco-cap, .case, .tool, .dt-c, .team-bar, .pt-item, .sy-tool, .gm, .dt-step, .ge-pill, .dash, .rv:not(.ecard):not(.gcard):not(.rcard):not(.pcard):not(.eco-cap):not(.case):not(.tool):not(.team-bar):not(.pt-item):not(.sy-tool):not(.gm):not(.dt-step):not(.ge-pill):not(.dash)');
+  // pt-item / sy-tool / dt-c / dt-step: sin rotationY 3D (evita saltos de alineación)
+  const blocks = inner.querySelectorAll('.ecard, .gcard, .rcard, .pcard, .eco-cap, .case, .tool, .team-bar, .gm, .ge-pill, .dash, .rv:not(.ecard):not(.gcard):not(.rcard):not(.pcard):not(.eco-cap):not(.case):not(.tool):not(.team-bar):not(.pt-item):not(.sy-tool):not(.gm):not(.dt-step):not(.dtf-node):not(.ge-pill):not(.dash)');
+  const listRows = inner.querySelectorAll('.pt-item, .sy-tool');
+  // .dtf-node: no animar (evita pelear con hover scale / alineación)
+  const flatRows = inner.querySelectorAll('.dt-step');
   const plain = inner.querySelectorAll('.vis-sub:not(.typewriter), .ih');
 
   /* 0 — solo los chars de decode/typing se ocultan a mano (los revela un
@@ -1256,34 +1316,68 @@ function playPanelEnter(panel, id) {
     opacity: 0, y: 28, scale: 0.98, filter: 'blur(4px)', duration: 0.72, ease: 'power2.out',
   }, 0.14));
 
-  /* 4 — tarjetas: aterrizan con movimiento más contenido */
+  /* 4 — tarjetas planas: solo fade/y (sin rotateY/z → evita salto de tamaño) */
   const CARD_EACH = 0.1;
   const CARD_START = 0.18;
   if (blocks.length) {
+    gsap.set(blocks, { clearProps: 'rotationY,rotationX,z,transformPerspective' });
     tl.from(blocks, {
       opacity: 0,
-      y: 44,
-      z: -100,
-      rotationY: (i) => (i % 2 === 0 ? -24 : 24),
-      transformOrigin: (i) => (i % 2 === 0 ? '0% 50%' : '100% 50%'),
-      scale: 0.94,
-      filter: 'blur(5px)',
-      duration: 0.62,
+      y: 22,
+      duration: 0.48,
       stagger: CARD_EACH,
       ease: 'power2.out',
     }, CARD_START);
     blocks.forEach((b, i) => {
-      tl.add(() => scanSweep(b), CARD_START + 0.3 + i * CARD_EACH);
+      b._depthSet = true; // no aplicar settle 3D
+      tl.add(() => scanSweep(b), CARD_START + 0.28 + i * CARD_EACH);
+    });
+  }
+
+  if (listRows.length) {
+    gsap.set(listRows, { clearProps: 'rotationY,rotationX,z,transformPerspective' });
+    tl.from(listRows, {
+      opacity: 0,
+      y: 28,
+      scale: 0.98,
+      filter: 'blur(4px)',
+      duration: 0.55,
+      stagger: 0.08,
+      ease: 'power2.out',
+    }, CARD_START);
+    listRows.forEach((row) => {
+      row._depthSet = true; // no aplicar settleCardDepth 3D
+    });
+  }
+
+  if (flatRows.length) {
+    gsap.set(flatRows, { clearProps: 'rotationY,rotationX,z,transformPerspective', transform: 'none' });
+    tl.from(flatRows, {
+      opacity: 0,
+      y: 20,
+      duration: 0.5,
+      stagger: 0.04,
+      ease: 'power2.out',
+    }, CARD_START);
+    flatRows.forEach((row) => {
+      row._depthSet = true;
     });
   }
 
   /* 5 — párrafos: escritura a máquina (después del decode del título;
      los de tarjetas arrancan cuando su tarjeta ya aterrizó) */
   typeEls.forEach((el, i) => {
-    const inCard = el.closest('.ecard, .gcard, .rcard, .pcard, .case, .team-bar, .pt-item, .sy-tool, .gm, .dt-step');
-    const at = inCard
-      ? CARD_START + 0.34 + [...blocks].indexOf(inCard) * CARD_EACH
-      : 0.32 + i * 0.09;
+    const inList = el.closest('.pt-item, .sy-tool');
+    const inFlat = el.closest('.dt-step, .dtf-node');
+    const inCard = el.closest('.ecard, .gcard, .rcard, .pcard, .case, .team-bar, .gm');
+    let at = 0.32 + i * 0.09;
+    if (inList) {
+      at = CARD_START + 0.28 + [...listRows].indexOf(inList) * 0.08;
+    } else if (inFlat) {
+      at = CARD_START + 0.28 + [...flatRows].indexOf(inFlat) * 0.04;
+    } else if (inCard) {
+      at = CARD_START + 0.34 + [...blocks].indexOf(inCard) * CARD_EACH;
+    }
     tl.add(() => typeChars(el), Math.max(0.22, at));
   });
 
@@ -1291,7 +1385,7 @@ function playPanelEnter(panel, id) {
   if (id === 'servcards') playServcardsEnter(inner, tl);
   if (id === 'integra') resetIntegraWords(panel);
   if (id === 'industrias') startIndustriasCycle(panel);
-  if (id === 'gestion') tl.add(() => runGestion(panel), CARD_START + 0.55);
+  if (id === 'designthinking') initDtfNodeHover();
   tl.eventCallback('onComplete', () => {
     playIdleFloat(inner);
     settleCardDepth(inner);
@@ -1299,30 +1393,31 @@ function playPanelEnter(panel, id) {
   });
 }
 
-const TILT_SELECTOR = '.ecard, .gcard, .pcard, .eco-cap, .rcard, .case, .tool, .pt-item, .sy-tool, .gm, .dt-step, .pcard2, .svcard';
+/** Tarjetas con borde: siempre planas (sin tilt/profundidad 3D). */
+const FLAT_CARD_SELECTOR = '.ecard, .gcard, .pcard, .rcard, .eco-cap, .case, .pcard2, .gm, .team-bar';
+const TILT_SELECTOR = '.tool, .svcard';
 
-// Deja cada tarjeta reposando en su propio plano de profundidad (no todas
-// pegadas al mismo z) para que la grilla se sienta un espacio 3D real,
-// listo para que el tilt del mouse las mueva desde ahí.
 function settleCardDepth(inner) {
-  if (REDUCED_MOTION) return;
-  const cards = inner.querySelectorAll(TILT_SELECTOR);
-  cards.forEach((c, i) => {
-    if (c._depthSet) return;
+  if (!inner) return;
+  // Forzar plano: el rotateY residual hacía que los bordes se vieran de distinto tamaño
+  inner.querySelectorAll(FLAT_CARD_SELECTOR).forEach((c) => {
     c._depthSet = true;
-    const isEcoTool = c.classList.contains('tool') && c.closest('#ecosistema');
     gsap.set(c, {
-      z: isEcoTool ? 0 : (i % 2 === 0 ? 22 : -22),
-      rotationY: isEcoTool ? 0 : (i % 2 === 0 ? -2.5 : 2.5),
-      transformPerspective: 900,
+      z: 0,
+      rotationY: 0,
+      rotationX: 0,
+      scale: 1,
+      clearProps: 'transformPerspective',
     });
   });
 }
 
 function initCardTilt3D() {
   if (REDUCED_MOTION) return;
-  let hovered = null;
+  // Solo glare suave en tarjetas planas (sin transform 3D)
+  document.querySelectorAll(FLAT_CARD_SELECTOR).forEach((el) => el.classList.add('glare-host'));
 
+  let hovered = null;
   document.querySelectorAll(TILT_SELECTOR).forEach((el) => el.classList.add('glare-host'));
 
   window.addEventListener('mousemove', (e) => {
@@ -1332,16 +1427,18 @@ function initCardTilt3D() {
       hovered = card;
     }
     if (!card) return;
+    // tools / svcard: tilt leve opcional
+    if (card.classList.contains('tool') && card.closest('#ecosistema')) return;
     const r = card.getBoundingClientRect();
     const px = (e.clientX - r.left) / r.width - 0.5;
     const py = (e.clientY - r.top) / r.height - 0.5;
     card.style.setProperty('--gx', `${(px + 0.5) * 100}%`);
     card.style.setProperty('--gy', `${(py + 0.5) * 100}%`);
     gsap.to(card, {
-      rotationY: px * 12,
-      rotationX: -py * 12,
-      z: 34,
-      scale: 1.025,
+      rotationY: px * 8,
+      rotationX: -py * 8,
+      z: 12,
+      scale: 1.01,
       duration: 0.5,
       ease: 'power2.out',
       transformPerspective: 900,
@@ -1351,13 +1448,9 @@ function initCardTilt3D() {
 }
 
 function resetCardTilt(card) {
-  const isEcoTool = card.classList.contains('tool') && card.closest('#ecosistema');
-  const idx = [...card.parentNode.children].indexOf(card);
-  const base = card._depthSet && !isEcoTool ? (idx % 2 === 0 ? 22 : -22) : 0;
-  const baseRotY = card._depthSet && !isEcoTool ? (idx % 2 === 0 ? -2.5 : 2.5) : 0;
   gsap.to(card, {
-    rotationY: baseRotY, rotationX: 0, z: base, scale: 1,
-    duration: 0.7, ease: 'power3.out', overwrite: 'auto',
+    rotationY: 0, rotationX: 0, z: 0, scale: 1,
+    duration: 0.55, ease: 'power3.out', overwrite: 'auto',
   });
 }
 
@@ -1401,11 +1494,12 @@ function initSceneBackgrounds() {
 function buildDesignThinkingFlow() {
   const box = document.getElementById('dtFlow');
   if (!box || box.children.length) return;
-  DESIGN_THINKING_FLOW.forEach(([label, size, isBig]) => {
+  DESIGN_THINKING_FLOW.forEach((node) => {
     const c = document.createElement('div');
-    c.className = `dt-c${isBig ? ' big' : ''}`;
-    c.style.width = c.style.height = `${size}px`;
-    c.textContent = label;
+    c.className = `dtf-node${node.px >= 140 ? ' dtf-node--lg' : ''}`;
+    c.style.width = c.style.height = `${node.px}px`;
+    if ('stack' in node && node.stack) c.innerHTML = String(node.label).replace(' ', '<br>');
+    else c.textContent = node.label;
     box.appendChild(c);
   });
 }
@@ -1656,8 +1750,8 @@ function syncIntroVideoUi(t) {
 
   if (!video) return;
 
-  if (t < 0.06) {
-    portal.classList.remove('is-playing');
+  if (t < 0.08) {
+    portal.classList.remove('is-playing', 'is-ready');
     video.pause();
     try { video.currentTime = 0; } catch { /* ignore */ }
     return;
@@ -1688,8 +1782,8 @@ function initIntro() {
     .to('.logo', { opacity: 0, scale: 0.88, ease: 'none' }, 0)
     .to('.tagline, .baseline', { opacity: 0, duration: 0.35, ease: 'none' }, 0)
     .fromTo('#portal',
-      { width: '0vw', height: '0vh', borderRadius: '0px', opacity: 1 },
-      { width: '22vw', height: '62vh', borderRadius: '0px', ease: 'none', duration: 0.28 },
+      { width: '0vw', height: '0vh', borderRadius: '0px', opacity: 0, visibility: 'hidden' },
+      { width: '22vw', height: '62vh', borderRadius: '0px', opacity: 1, visibility: 'visible', ease: 'none', duration: 0.28 },
       0)
     .to('#portal', {
       width: '32vw',
@@ -1842,8 +1936,12 @@ function updateIndustriasWords(panel, hold, fastScroll = false) {
   else if (hold >= END) t = 1;
   else t = (hold - START) / (END - START);
 
-  const idx = t < 0.5 ? 0 : 1;
-  if (idx === (panel._industriasIdx ?? 0) && panel._industriasReady) return;
+  // Unidireccional en hold: una vez en GASTRONOMÍA (1) no volver a REAL ESTATE
+  // por el scroll hacia adelante; atrás sí permite idx 0 si hold baja del umbral.
+  const cur = panel._industriasIdx ?? 0;
+  let idx = t < 0.5 ? 0 : 1;
+  if (cur === 1 && t >= 0.45) idx = 1;
+  if (idx === cur && panel._industriasReady) return;
   transitionIndustriaTo(panel, idx, !fastScroll && !REDUCED_MOTION);
 }
 
@@ -1881,21 +1979,9 @@ function stopIndustriasCycle(panel) {
   panel._industriasReady = false;
   if (panel._industriasTL) { panel._industriasTL.kill(); panel._industriasTL = null; }
   if (panel._industriasCall) { panel._industriasCall.kill(); panel._industriasCall = null; }
-
-  const { a, b } = getIndustriaLayers(panel);
-  if (a) {
-    a.textContent = INDUSTRIAS_WORDS[0];
-    a.classList.add('is-active');
-    gsap.set(a, { opacity: 1, scale: 1, z: 0, filter: 'none', visibility: 'visible', clearProps: 'transform' });
-    a.setAttribute('aria-hidden', 'false');
-  }
-  if (b) {
-    b.textContent = INDUSTRIAS_WORDS[1];
-    b.classList.remove('is-active');
-    gsap.set(b, { opacity: 0, visibility: 'hidden', clearProps: 'transform' });
-    b.setAttribute('aria-hidden', 'true');
-  }
-  panel._industriasIdx = 0;
+  // No resetear a REAL ESTATE aquí: al salir tras GASTRONOMÍA el panel
+  // aún puede verse un instante y el flash de la 1.ª industria era el bug.
+  // startIndustriasCycle() vuelve a la 1.ª al reentrar.
 }
 
 /* --------------------------------------------------------------------------
@@ -1903,44 +1989,75 @@ function stopIndustriasCycle(panel) {
    (ESTRATEGIA → CONOCIMIENTO → DISEÑO → DESARROLLO) con wipe vertical.
    -------------------------------------------------------------------------- */
 
-const INTEGRA_WORDS = ['ESTRATEGIA', 'CONOCIMIENTO', 'DISEÑO', 'DESARROLLO'];
+const INTEGRA_WORDS = ['estrategia', 'conocimiento', 'diseño', 'desarrollo'];
 
 function resetIntegraWords(panel) {
   const track = panel.querySelector('.iword-track');
   if (!track) return;
+  const items = track.querySelectorAll('.iword-item');
   panel._integraIdx = 0;
   panel._integraReady = false;
   panel._integraManual = false;
   gsap.killTweensOf(track);
+  gsap.killTweensOf(items);
   gsap.set(track, { y: 0 });
+  gsap.set(items, { opacity: 1 });
 }
 
 function setIntegraWordIndex(panel, idx, animate = true) {
   const track = panel.querySelector('.iword-track');
-  const item = track?.querySelector('.iword-item');
-  if (!track || !item) return;
+  const slot = panel.querySelector('.iword-slot');
+  const items = track ? [...track.querySelectorAll('.iword-item')] : [];
+  if (!track || !items.length) return;
   const n = INTEGRA_WORDS.length;
+  const prev = panel._integraIdx ?? 0;
   const next = ((idx % n) + n) % n;
+  if (prev === next && panel._integraReady) return;
   panel._integraIdx = next;
   panel._integraReady = true;
-  // Altura redondeada: evita subpíxeles que dejan ver el borde de la siguiente palabra
-  const itemH = Math.round(item.offsetHeight || item.getBoundingClientRect().height || 1);
-  const y = -next * itemH;
+
+  // Misma altura en slot e ítems (1.45em) → wipe limpio con flecha
+  const fontPx = parseFloat(getComputedStyle(items[0]).fontSize) || 64;
+  const h = Math.round(fontPx * 1.45);
+  let maxW = 0;
+  items.forEach((it) => {
+    gsap.set(it, { clearProps: 'transform' });
+    it.style.flex = `0 0 ${h}px`;
+    it.style.height = `${h}px`;
+    it.style.minHeight = `${h}px`;
+    it.style.width = 'auto';
+    it.style.opacity = '1';
+    maxW = Math.max(maxW, Math.ceil(it.scrollWidth || it.getBoundingClientRect().width || 0));
+  });
+  if (slot) {
+    slot.style.height = `${h}px`;
+    slot.style.minHeight = `${h}px`;
+    slot.style.overflow = 'hidden';
+    if (maxW > 0) {
+      slot.style.width = `${maxW + 28}px`;
+      slot.style.minWidth = `${maxW + 28}px`;
+    }
+  }
+
+  const fromY = -prev * h;
+  const toY = -next * h;
   gsap.killTweensOf(track);
+
   if (!animate || REDUCED_MOTION) {
-    gsap.set(track, { y, force3D: true });
+    gsap.set(track, { y: toY, force3D: true });
     return;
   }
-  gsap.to(track, {
-    y,
+
+  gsap.fromTo(track, { y: fromY }, {
+    y: toY,
     duration: 0.55,
-    ease: 'power3.inOut',
-    overwrite: 'auto',
+    ease: 'power2.inOut',
+    overwrite: true,
     force3D: true,
   });
 }
 
-/** Flecha ←/→ en Integra: cicla palabras. false = ya no hay más en esa dirección. */
+/** Flecha →/↓ en Integra: avanza UNA palabra. false = ya no hay más. */
 function stepIntegraWord(dir) {
   const panel = document.getElementById('integra');
   if (!panel) return false;
@@ -1953,45 +2070,13 @@ function stepIntegraWord(dir) {
   return true;
 }
 
-function updateIntegraWords(panel, hold, fastScroll = false) {
-  const track = panel.querySelector('.iword-track');
-  const item = track?.querySelector('.iword-item');
-  if (!track || !item) return;
-  const n = INTEGRA_WORDS.length;
-  if (n < 2) return;
-
-  // Control manual por teclado: no pisar con el scroll
-  if (panel._integraManual) return;
-
-  // Más recorrido por palabra: entra/sale con margen amplio
-  const START = 0.12;
-  const END = 0.92;
-  let t = 0;
-  if (hold <= START) t = 0;
-  else if (hold >= END) t = 1;
-  else t = (hold - START) / (END - START);
-
+/** El scroll NO cambia palabras — solo teclado (→ / ↓). */
+function updateIntegraWords(panel) {
+  if (!panel) return;
   if (!panel._integraReady) {
-    if (fastScroll || hold < START + 0.06) {
-      gsap.killTweensOf(track);
-      gsap.set(track, { y: 0 });
-      panel._integraIdx = 0;
-      return;
-    }
+    setIntegraWordIndex(panel, 0, false);
     panel._integraReady = true;
   }
-
-  // floor + sticky: cada palabra ocupa ~1/n del hold (no salta con round)
-  const idx = Math.min(n - 1, Math.floor(t * n * 0.999));
-
-  // Scroll rápido: no animar el carrusel intermedio
-  if (fastScroll || REDUCED_MOTION) {
-    if (panel._integraIdx !== idx) setIntegraWordIndex(panel, idx, false);
-    return;
-  }
-
-  if (panel._integraIdx === idx) return;
-  setIntegraWordIndex(panel, idx, true);
 }
 
 /* Resets para que los efectos de carga se repitan en cada visita */
@@ -2423,7 +2508,8 @@ function initClickFX() {
 }
 
 /* Círculos e iconos que crecen elásticos al hover, emitiendo un anillo */
-const GROW_SELECTOR = '.cic, .ric, .pic, .tic, .gn, .dt-c, .tool .tile, .pcard2 .o, .eco-cap-n, .mk-dots i, .sv-dot';
+const GROW_SELECTOR = '.cic, .ric, .pic, .tic, .gn, .dtf-node, .tool .tile, .pcard2 .o, .eco-cap-n, .mk-dots i, .sv-dot';
+const DTF_GROW_SCALE = 1.42;
 
 function emitHoverRing(el) {
   const r = el.getBoundingClientRect();
@@ -2446,21 +2532,67 @@ function emitHoverRing(el) {
   });
 }
 
+function growDtfNode(el, on) {
+  if (!el) return;
+  if (on) {
+    el._grown = true;
+    el.classList.add('is-grown');
+    gsap.to(el, {
+      scale: DTF_GROW_SCALE,
+      duration: 0.55,
+      ease: 'elastic.out(1.15, 0.4)',
+      overwrite: 'auto',
+    });
+    emitHoverRing(el);
+  } else {
+    el._grown = false;
+    el.classList.remove('is-grown');
+    gsap.to(el, { scale: 1, duration: 0.4, ease: 'power3.out', overwrite: 'auto' });
+  }
+}
+
+/** Hover dedicado a los círculos DT — listeners directos (no delegación) */
+function initDtfNodeHover() {
+  const nodes = document.querySelectorAll('#designthinking .dtf-node, #dtFlow .dtf-node');
+  nodes.forEach((el) => {
+    if (el._dtfHoverBound) return;
+    el._dtfHoverBound = true;
+    el.style.pointerEvents = 'auto';
+    el.style.cursor = 'pointer';
+    el.addEventListener('pointerenter', () => {
+      if (REDUCED_MOTION) return;
+      growDtfNode(el, true);
+    });
+    el.addEventListener('pointerleave', () => {
+      growDtfNode(el, false);
+    });
+  });
+}
+
 function initHoverGrow() {
+  initDtfNodeHover();
   if (REDUCED_MOTION) return;
   document.addEventListener('mouseover', (e) => {
     const el = e.target.closest ? e.target.closest(GROW_SELECTOR) : null;
     if (!el || el._grown) return;
+    // dtf-node ya tiene listeners propios
+    if (el.classList.contains('dtf-node')) return;
     el._grown = true;
-    gsap.to(el, { scale: 1.22, duration: 0.6, ease: 'elastic.out(1.1, 0.42)', overwrite: 'auto' });
+    gsap.to(el, {
+      scale: 1.22,
+      duration: 0.55,
+      ease: 'elastic.out(1.15, 0.4)',
+      overwrite: 'auto',
+    });
     emitHoverRing(el);
   });
   document.addEventListener('mouseout', (e) => {
     const el = e.target.closest ? e.target.closest(GROW_SELECTOR) : null;
     if (!el || !el._grown) return;
+    if (el.classList.contains('dtf-node')) return;
     if (e.relatedTarget && el.contains(e.relatedTarget)) return;
     el._grown = false;
-    gsap.to(el, { scale: 1, duration: 0.55, ease: 'power3.out', overwrite: 'auto' });
+    gsap.to(el, { scale: 1, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
   });
 }
 
@@ -2509,8 +2641,7 @@ function initKeyboardNav() {
     const onIntro = lastGlobalProgress < introShare;
     e.preventDefault();
 
-    // Desde la intro, abajo/derecha entra a la PRIMERA escena (visión),
-    // no a la segunda: sceneProgress=0 ya “parece” visión y +1 la saltaba.
+    // Desde la intro, abajo/derecha entra a la PRIMERA escena (visión)
     if (onIntro) {
       if (dir > 0) scrollToScene(0);
       else scrollToIntro();
@@ -2522,28 +2653,30 @@ function initKeyboardNav() {
     const local = getLocalProgress(sceneP, current);
     const sceneId = SCENES[current]?.id;
 
-    // Integra / Industrias: ← / → ciclan palabras (scroll también lo hace)
-    if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-      const wordDir = e.key === 'ArrowRight' ? 1 : -1;
-      if (sceneId === 'integra' && stepIntegraWord(wordDir)) return;
-      if (sceneId === 'industrias' && stepIndustriaWord(wordDir)) return;
-    }
-
     if (dir > 0) {
-      // Si acabamos de entrar a la escena, ir al hold de ESTA (no saltar la siguiente)
-      if (local < 0.38) {
+      // Solo asentar si aún estamos en enter (antes se usaba 0.38 y sentía “pegado”)
+      if (local < ENTER_END + 0.04) {
         scrollToScene(current);
         return;
       }
+      // Ya en hold: →/↓ avanza UNA palabra; al terminar la última, sigue a la próxima sección
+      if (sceneId === 'integra' && stepIntegraWord(1)) return;
+      if (sceneId === 'industrias' && stepIndustriaWord(1)) return;
       scrollToScene(clamp(current + 1, 0, SCENES.length - 1));
       return;
     }
 
-    if (current === 0 && local < 0.38) {
+    // ATRÁS: si estamos en exit, primero volver al hold
+    if (local > EXIT_START) {
+      scrollToScene(current);
+      return;
+    }
+    // Primera escena → intro (antes se quedaba atrapado en visión)
+    if (current <= 0) {
       scrollToIntro();
       return;
     }
-    scrollToScene(clamp(current - 1, 0, SCENES.length - 1));
+    scrollToScene(current - 1);
   });
 }
 
@@ -2594,7 +2727,8 @@ function init() {
     Galaxy.startLoop();
   }
   initGlobalUniverse();
-  updateIsotipo(0);
+  const heroBgVideo = document.getElementById('hero-bg-video');
+  if (heroBgVideo) heroBgVideo.play?.().catch(() => {});
   initSceneBackgrounds();
   buildDesignThinkingFlow();
   buildToolsGrid();

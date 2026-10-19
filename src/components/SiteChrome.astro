@@ -3,22 +3,21 @@ import { SCENE_COUNT } from '../data/scenes';
 import SideMenu from './SideMenu.astro';
 ---
 
-<div id="page-bg" aria-hidden="true"></div>
+<!-- Degradado #page-bg retirado: el video de fondo acompaña todo el scroll -->
+<div id="page-bg" aria-hidden="true" hidden></div>
+<div id="hero-video-bg" aria-hidden="true">
+  <video
+    id="hero-bg-video"
+    src="/video/FAD_Isotipo_Fondo_FHD_20s_SOBRE_AZUL.mp4"
+    playsinline
+    muted
+    loop
+    autoplay
+    preload="auto"
+  ></video>
+</div>
 <div id="universe-particles" aria-hidden="true">
   <canvas id="galaxy-canvas"></canvas>
-  <div id="universe-isotipo" aria-hidden="true">
-    <div class="isotipo-float">
-      <img
-        class="isotipo-img"
-        src="/images/logos/Isotipo_fadlatam_slow.webp"
-        alt=""
-        width="572"
-        height="628"
-        decoding="async"
-        draggable="false"
-      />
-    </div>
-  </div>
 </div>
 <div id="cursor" aria-hidden="true">
   <span class="cursor-ring"></span>
@@ -49,8 +48,8 @@ import SideMenu from './SideMenu.astro';
     <p class="kbd-hint-title">Atajos de teclado</p>
     <ul>
       <li><span class="kbd-keys"><kbd>↑</kbd><kbd>↓</kbd></span> Navegar secciones</li>
-      <li><span class="kbd-keys"><kbd>←</kbd><kbd>→</kbd></span> Anterior / siguiente</li>
-      <li><span class="kbd-keys"><kbd>←</kbd><kbd>→</kbd></span> Integra / Industrias: cambiar palabra</li>
+      <li><span class="kbd-keys"><kbd>←</kbd><kbd>→</kbd></span> Anterior / siguiente sección</li>
+      <li><span class="kbd-keys"><kbd>→</kbd></span> Integra / Industrias: siguiente palabra</li>
     </ul>
   </div>
 </div>

@@ -5,8 +5,7 @@ import { ecoList, tools } from '../../data/content';
 
 <Panel id="ecosistema" class="scene" transition="warp" bgIntensity={2}>
   <div class="wrap">
-    <div class="eyebrow2" style="margin-bottom:14px">Ecosistema digital</div>
-    <h2 class="sech fx-words">ECOSISTEMA DIGITAL</h2>
+    <h2 class="sech fx-words">STACK TECNOLÓGICO</h2>
     <p class="kick">Trabajamos con herramientas que nos permiten:</p>
     <div class="eco-caps">
       {ecoList.map((item) => (
@@ -20,7 +19,7 @@ import { ecoList, tools } from '../../data/content';
     <div class="tools" id="tools">
       {tools.map((tool) => (
         <div class="tool">
-          <div class="tile"><img src={tool.icon} alt="" width="40" height="40" decoding="async" /></div>
+            <div class="tile"><img src={tool.icon} alt={tool.name} width="40" height="40" decoding="async" /></div>
           <span>{tool.name}</span>
         </div>
       ))}

@@ -125,7 +125,7 @@ const Galaxy = (() => {
     return group;
   }
 
-  /* Planeta 3D retirado — el Isotipo animado vive en #universe-isotipo (DOM). */
+  /* Planeta 3D e isotipo flotante retirados — fondo = video global. */
   function createPlanet() {
     return null;
   }
