@@ -1,4 +1,4 @@
-import { $ as AstroError, A as MissingMediaQueryDirective, F as NoMatchingRenderer, L as OnlyResponseCanBeReturned, M as NoClientOnlyHint, P as NoMatchingImport, U as ResponseSentError, Y as UnavailableAstroGlobal, o as EndpointDidNotReturnAResponse, y as InvalidComponentArgs } from "./errors-data_sKwIzwfZ.mjs";
+import { A as MissingMediaQueryDirective, H as ResponseSentError, I as OnlyResponseCanBeReturned, J as UnavailableAstroGlobal, N as NoMatchingImport, P as NoMatchingRenderer, Q as AstroError, j as NoClientOnlyHint, o as EndpointDidNotReturnAResponse, y as InvalidComponentArgs } from "./errors-data_5N_gE6MK.mjs";
 import colors from "piccolore";
 import { escape } from "html-escaper";
 import { clsx } from "clsx";

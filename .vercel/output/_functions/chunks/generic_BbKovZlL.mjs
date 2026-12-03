@@ -1,8 +1,8 @@
-import { t as __exportAll } from "./compiler_mvVFcg0b.mjs";
-import { $ as AstroError, O as MissingGetFontFileRequestUrl, S as InvalidImageService, V as RemoteImageNotAllowed, _ as ImageMissingAlt, c as ExpectedImageOptions, d as FontFamilyNotFound, l as ExpectedNotESMImage, s as ExpectedImage } from "./errors-data_sKwIzwfZ.mjs";
+import { t as __exportAll } from "./compiler_CgJALfL0.mjs";
+import { B as RemoteImageNotAllowed, O as MissingGetFontFileRequestUrl, Q as AstroError, S as InvalidImageService, _ as ImageMissingAlt, c as ExpectedImageOptions, d as FontFamilyNotFound, l as ExpectedNotESMImage, s as ExpectedImage } from "./errors-data_5N_gE6MK.mjs";
 import { t as isRemoteAllowed, u as isRemotePath } from "./remote_BD1UQW9W.mjs";
-import { C as createAstro, f as renderTemplate, g as maybeRenderHead, t as spreadAttributes, v as addAttribute, w as createComponent, x as unescapeHTML } from "./server_CxqNCoH5.mjs";
-import { a as fetchWithRedirects, c as isESMImportedImage, d as DEFAULT_HASH_PROPS, i as inferRemoteSize$1, l as isRemoteImage, n as isLocalService, s as resolveDefaultOutputFormat, u as resolveSrc } from "./service_DhPe0bos.mjs";
+import { C as createAstro, f as renderTemplate, g as maybeRenderHead, t as spreadAttributes, v as addAttribute, w as createComponent, x as unescapeHTML } from "./server_DAe2tvrJ.mjs";
+import { a as fetchWithRedirects, c as isRemoteImage, i as inferRemoteSize$1, l as resolveSrc, n as isLocalService, o as resolveDefaultOutputFormat, s as isESMImportedImage, u as DEFAULT_HASH_PROPS } from "./service_DDuQfWMm.mjs";
 import * as mime from "mrmime";
 //#region node_modules/astro/dist/assets/layout.js
 var DEFAULT_RESOLUTIONS = [
@@ -79,7 +79,7 @@ var cssFitValues = [
 ];
 async function getConfiguredImageService() {
 	if (!globalThis?.astroAsset?.imageService) {
-		const { default: service } = await import("./sharp_BZuCMfkh.mjs").catch((e) => {
+		const { default: service } = await import("./noop_Csbap2Qu.mjs").catch((e) => {
 			const error = new AstroError(InvalidImageService);
 			error.cause = e;
 			throw error;
@@ -397,7 +397,7 @@ var assetQueryParams = void 0;
 var imageConfig = {
 	"endpoint": { "route": "/_image" },
 	"service": {
-		"entrypoint": "astro/assets/services/sharp",
+		"entrypoint": "astro/assets/services/noop",
 		"config": {}
 	},
 	"dangerouslyProcessSVG": false,

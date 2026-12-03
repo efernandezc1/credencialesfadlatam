@@ -1,4 +1,4 @@
-import { $ as AstroError, C as LocalImageUsedWrongly, N as NoImageMetadata, V as RemoteImageNotAllowed, X as UnsupportedImageConversion, Z as UnsupportedImageFormat, k as MissingImageDimension, s as ExpectedImage, u as FailedToFetchRemoteImageDimensions, v as IncompatibleDescriptorOptions } from "./errors-data_sKwIzwfZ.mjs";
+import { B as RemoteImageNotAllowed, C as LocalImageUsedWrongly, M as NoImageMetadata, Q as AstroError, X as UnsupportedImageFormat, Y as UnsupportedImageConversion, k as MissingImageDimension, s as ExpectedImage, u as FailedToFetchRemoteImageDimensions, v as IncompatibleDescriptorOptions } from "./errors-data_5N_gE6MK.mjs";
 import { d as joinPaths, m as removeQueryString, t as isRemoteAllowed, u as isRemotePath } from "./remote_BD1UQW9W.mjs";
 //#region node_modules/astro/dist/assets/consts.js
 var VALID_SUPPORTED_FORMATS = [
@@ -1069,11 +1069,6 @@ function isLocalService(service) {
 	if (!service) return false;
 	return "transform" in service;
 }
-function parseQuality(quality) {
-	let result = Number.parseInt(quality);
-	if (Number.isNaN(result)) return quality;
-	return result;
-}
 var sortNumeric = (a, b) => a - b;
 function verifyOptions(options) {
 	if (!options.src || !isRemoteImage(options.src) && !isESMImportedImage(options.src)) throw new AstroError({
@@ -1232,4 +1227,4 @@ function getTargetDimensions(options) {
 	};
 }
 //#endregion
-export { fetchWithRedirects as a, isESMImportedImage as c, DEFAULT_HASH_PROPS as d, inferRemoteSize as i, isRemoteImage as l, isLocalService as n, detector as o, parseQuality as r, resolveDefaultOutputFormat as s, baseService as t, resolveSrc as u };
+export { fetchWithRedirects as a, isRemoteImage as c, inferRemoteSize as i, resolveSrc as l, isLocalService as n, resolveDefaultOutputFormat as o, verifyOptions as r, isESMImportedImage as s, baseService as t, DEFAULT_HASH_PROPS as u };

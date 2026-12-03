@@ -1,5 +1,5 @@
-import { t as __exportAll } from "./compiler_mvVFcg0b.mjs";
-import { C as createAstro, _ as renderHead, a as renderComponent, f as renderTemplate, g as maybeRenderHead, l as renderSlot, n as renderScript, o as Fragment, v as addAttribute, w as createComponent, x as unescapeHTML } from "./server_CxqNCoH5.mjs";
+import { t as __exportAll } from "./compiler_CgJALfL0.mjs";
+import { C as createAstro, _ as renderHead, a as renderComponent, f as renderTemplate, g as maybeRenderHead, l as renderSlot, n as renderScript, o as Fragment, v as addAttribute, w as createComponent, x as unescapeHTML } from "./server_DAe2tvrJ.mjs";
 //#region src/layouts/BaseLayout.astro
 createAstro("https://astro.build");
 var $$BaseLayout = createComponent(($$result, $$props, $$slots) => {
@@ -743,7 +743,7 @@ var $$Index = createComponent(async ($$result, $$props, $$slots) => {
 	const url = "https://fadlatam.com/api/credencial/v1/content.json";
 	let cred = null;
 	try {
-		const response = await fetch(url, { cache: "no-store" });
+		const response = await fetch(url);
 		if (!response.ok) throw new Error("Credencial no disponible");
 		cred = normalizeCredencial(await response.json());
 		if (!cred) throw new Error("Credencial no disponible");
