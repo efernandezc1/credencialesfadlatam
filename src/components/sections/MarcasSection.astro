@@ -1,17 +1,24 @@
 ---
 import Panel from '../ui/Panel.astro';
-import { brands } from '../../data/content';
+import type { CredencialSection } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+  brands?: string[];
+}
+
+const { section = {}, brands = [] } = Astro.props;
 ---
 
 <Panel id="marcas" class="scene" transition="curtain" bgIntensity={3}>
   <div class="wrap mk-head">
-    <h2 class="mk-title">Más que clientes, grandes aliados</h2>
+    {section.title && <h2 class="mk-title">{section.title}</h2>}
   </div>
   <div class="mk-orbit-stage">
     <div class="mk-orbit" id="mkOrbit">
       {brands.map((brand) => (
         <div class="mk-card">
-          <img src={brand} alt="Cliente" />
+          <img src={brand} alt="" />
         </div>
       ))}
     </div>

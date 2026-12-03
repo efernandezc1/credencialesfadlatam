@@ -1,6 +1,12 @@
 ---
 import Panel from '../ui/Panel.astro';
-import { siteMeta } from '../../data/content';
+
+interface Props {
+  url?: string;
+  brand?: string;
+}
+
+const { url = '', brand = '' } = Astro.props;
 ---
 
 <Panel id="finalcover" transition="arrival" bgIntensity={2}>
@@ -27,13 +33,13 @@ import { siteMeta } from '../../data/content';
     <div class="fc-logo">
       <img
         class="logo-img fc-logo-gif"
-        src="/images/logos/FAD_LATAM_Logo_TRANSPARENTE.gif"
-        alt="FAD LATAM"
+        src="/images/logos/fadlatam_logo_full_1.webp"
+        alt={brand}
         width="1514"
         height="494"
         decoding="async"
       />
     </div>
   </div>
-  <div class="fc-url" id="contacto">{siteMeta.url}</div>
+  <div class="fc-url" id="contacto">{url}</div>
 </Panel>

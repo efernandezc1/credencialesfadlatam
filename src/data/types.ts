@@ -18,6 +18,10 @@ export interface Service {
   t: string;
   d: string;
   tags: string[];
+  /** Poster carrusel — colocar archivo en public/images/servicios/ */
+  image?: string;
+  /** Video popup al clic — colocar archivo en public/video/servicios/ */
+  video?: string;
 }
 
 export interface NavLink {

@@ -1,18 +1,25 @@
 ---
 import Panel from '../ui/Panel.astro';
 import Icon from '../ui/Icon.astro';
-import { syncTools } from '../../data/content';
+import type { CredencialNamed, CredencialSection } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+  tools?: CredencialNamed[];
+}
+
+const { section = {}, tools = [] } = Astro.props;
 ---
 
 <Panel id="sincronizacion" class="scene" transition="curtain" bgIntensity={3}>
   <div class="wrap">
     <div class="sy-grid">
       <div>
-        <h2 class="sy-title fx-words">Sincronización y visualización de datos en tiempo real</h2>
+        {section.title && <h2 class="sy-title fx-words">{section.title}</h2>}
         <div class="sy-bar"></div>
-        <p class="sy-text typewriter">Trabajamos con data extraída directamente de las APIs para disminuir los márgenes de error y acceder a información más específica de cada plataforma. Luego la llevamos a paneles de visualización en semi tiempo real.</p>
+        {section.text && <p class="sy-text">{section.text}</p>}
         <div class="sy-tools">
-          {syncTools.map((tool) => (
+          {tools.map((tool) => (
             <div class="sy-tool">
               <div class="pic"><Icon icon={tool.icon} width={24} height={24} /></div>
               <div class="sy-tool-body">

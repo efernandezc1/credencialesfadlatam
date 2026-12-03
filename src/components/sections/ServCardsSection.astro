@@ -1,24 +1,38 @@
 ---
 import Panel from '../ui/Panel.astro';
 import Eyebrow from '../ui/Eyebrow.astro';
-import { services } from '../../data/content';
+import type { CredencialSection, CredencialService } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+  services?: CredencialService[];
+}
+
+const { section = {}, services = [] } = Astro.props;
 ---
 
 <Panel id="servcards" class="scene" transition="deep" bgIntensity={2}>
   <div class="wrap sv-wrap">
-    <Eyebrow class="sv-eyebrow">Nuestros servicios</Eyebrow>
+    {section.eyebrow && <Eyebrow class="sv-eyebrow">{section.eyebrow}</Eyebrow>}
     <div class="sv-rail-wrap">
       <div class="sv-rail" id="svStage" role="list" data-lenis-prevent>
         {services.map((service) => (
           <article class="svcard" role="listitem">
-            <div class="sv-card-inner">
-              <span class="sv-num">{service.n}</span>
-              <h2 class="sv-headline">{service.t}</h2>
-              <p class="sv-lead">{service.d}</p>
-              <ul class="sv-tags">
-                {service.tags.map((tag) => <li>{tag}</li>)}
-              </ul>
-            </div>
+            <button
+              type="button"
+              class="sv-media-btn"
+              data-video=""
+              aria-label={`Ver video: ${service.t}`}
+            >
+              <div class="sv-card-inner">
+                <span class="sv-num">{service.n}</span>
+                <h2 class="sv-headline">{service.t}</h2>
+                <p class="sv-lead">{service.d}</p>
+                <ul class="sv-tags">
+                  {service.tags.map((tag) => <li>{tag}</li>)}
+                </ul>
+              </div>
+            </button>
           </article>
         ))}
       </div>
@@ -37,3 +51,10 @@ import { services } from '../../data/content';
     </div>
   </div>
 </Panel>
+
+<div id="sv-video-modal" aria-hidden="true">
+  <div class="sv-modal-dialog" role="dialog" aria-modal="true" aria-label="Video de servicio">
+    <button type="button" class="sv-modal-close" aria-label="Cerrar">&times;</button>
+    <video id="sv-modal-video" controls playsinline preload="metadata"></video>
+  </div>
+</div>

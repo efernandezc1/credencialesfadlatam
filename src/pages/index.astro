@@ -4,17 +4,33 @@ import SiteChrome from '../components/SiteChrome.astro';
 import Intro from '../components/Intro.astro';
 import Stage from '../components/Stage.astro';
 import ExperienceClient from '../components/ExperienceClient.astro';
+import { normalizeCredencial, type Credencial } from '../data/credencial';
+
+const url = 'https://fadlatam.com/api/credencial/v1/content.json';
+let cred: Credencial | null = null;
+try {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Credencial no disponible');
+  const body = await response.json();
+  cred = normalizeCredencial(body);
+  if (!cred) throw new Error('Credencial no disponible');
+} catch {
+  cred = null;
+}
 ---
 
-<BaseLayout>
-  <SiteChrome />
-
-  <div id="experience">
-    <Intro />
-    <Stage />
-  </div>
-
-  <div id="scroll-driver" aria-hidden="true"></div>
-
-  <ExperienceClient />
+<BaseLayout title={cred?.siteMeta.title ?? ''} description={cred?.siteMeta.description ?? ''}>
+  {cred ? (
+    <>
+      <SiteChrome brand={cred.siteMeta.brand} />
+      <div id="experience" data-credencial-version={cred.version}>
+        <Intro cards={cred.introPainCards} brand={cred.siteMeta.brand} />
+        <Stage cred={cred} />
+      </div>
+      <div id="scroll-driver" aria-hidden="true"></div>
+      <ExperienceClient />
+    </>
+  ) : (
+    <main class="cred-empty">Credencial no disponible</main>
+  )}
 </BaseLayout>

@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
 import 'lenis/dist/lenis.css';
-import { siteMeta } from '../data/content';
 
 interface Props {
   title?: string;
@@ -9,8 +8,8 @@ interface Props {
 }
 
 const {
-  title = siteMeta.title,
-  description = siteMeta.description,
+  title = '',
+  description = '',
 } = Astro.props;
 ---
 

@@ -2,15 +2,30 @@
 import Panel from '../ui/Panel.astro';
 import Eyebrow from '../ui/Eyebrow.astro';
 import Icon from '../ui/Icon.astro';
-import { enfoqueCards } from '../../data/content';
+import type { CredencialCard, CredencialSection } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+  cards?: CredencialCard[];
+}
+
+const { section = {}, cards = [] } = Astro.props;
+const lines = section.lines ?? [];
 ---
 
 <Panel id="enfoque" class="scene" transition="slices" bgIntensity={3}>
   <div class="wrap">
-    <Eyebrow style="margin-bottom:18px">Nuestro enfoque</Eyebrow>
-    <h2 class="sech fx-words">Creatividad que <span class="grad-pink">conecta.</span><br />Data que <span class="grad-pink">optimiza.</span><br />Tecnología que <span class="grad-pink">escala</span></h2>
+    {section.eyebrow && <Eyebrow style="margin-bottom:18px">{section.eyebrow}</Eyebrow>}
+    <h2 class="sech fx-words">
+      {lines.map((line, i) => (
+        <>
+          {i > 0 && <br />}
+          {line}
+        </>
+      ))}
+    </h2>
     <div class="ecards">
-      {enfoqueCards.map((card) => (
+      {cards.map((card) => (
         <div class="ecard rv">
           <div class="ecard-head">
             <div class="cic"><Icon icon={card.icon} width={28} /></div>

@@ -29,12 +29,12 @@ export const SCENE_COUNT = SCENES.length;
 export const SCROLL_CONFIG = {
   introWeight: 1.4,
   scrollLength: 0.85, // recorrido por sección: menos rueda para avanzar
-  enterEnd: 0.1,
-  exitStart: 0.84,
-  contentShowAt: 0.11,
-  contentHideAt: 0.9,
-  fastScrollThreshold: 0.05,
-  introBlend: 0.015,
+  enterEnd: 0.12, // enter más corto = llegada más limpia
+  exitStart: 0.82,
+  contentShowAt: 0.1,
+  contentHideAt: 0.88,
+  fastScrollThreshold: 0.04,
+  introBlend: 0.022,
 } as const;
 
 export const SCENE_PALETTES = [

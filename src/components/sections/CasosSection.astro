@@ -1,12 +1,19 @@
 ---
 import Panel from '../ui/Panel.astro';
-import { casos } from '../../data/content';
+import type { CredencialCaso, CredencialSection } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+  casos?: CredencialCaso[];
+}
+
+const { section = {}, casos = [] } = Astro.props;
 ---
 
 <Panel id="casos" class="scene" transition="slices" bgIntensity={2}>
   <div class="wrap">
-    <div class="num">(08) — Casos de éxito</div>
-    <h2 class="lead fx-words" style="margin:22px 0 30px">Marcas que escalaron con nosotros.</h2>
+    {section.kicker && <div class="num">{section.kicker}</div>}
+    {section.title && <h2 class="lead fx-words" style="margin:22px 0 30px">{section.title}</h2>}
     {casos.map((caso) => (
       <div class="case rv">
         <h3>{caso.name}</h3>

@@ -1,26 +1,64 @@
 ---
 import Panel from '../ui/Panel.astro';
-import { designThinkingFlow, designSteps } from '../../data/content';
+import type { CredencialSection } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+  steps?: string[];
+}
+
+const { section = {}, steps = [] } = Astro.props;
+const title = section.title ?? '';
+const titleParts = title.split(' ');
+const titleLead = titleParts.slice(0, -1).join(' ');
+const titleTail = titleParts.at(-1) ?? '';
+const teamLines = (section.team ?? '').split('\n').filter((line) => line.length > 0);
+
+/** Diagrama visual (tamaños). Los textos de los pasos vienen de la API. */
+const flow = [
+  { label: 'START', px: 68 },
+  { label: 'BRIEF', px: 80 },
+  { label: 'DESIGN THINKING', px: 168, stack: true },
+  { label: 'Research', px: 100 },
+  { label: 'Ideación', px: 100 },
+  { label: 'Presentación', px: 100 },
+  { label: 'DESIGN SPRINTS', px: 168 },
+  { label: 'Ejecución', px: 100 },
+  { label: 'FINISH', px: 68 },
+];
 ---
 
 <Panel id="designthinking" class="scene" transition="flip" bgIntensity={2}>
   <div class="wrap dtf-wrap">
-    <h2 class="dt-title">Design <span class="dtk">thinking</span></h2>
+    {title && (
+      <h2 class="dt-title">
+        {titleLead}{titleLead ? ' ' : ''}<span class="dtk">{titleTail}</span>
+      </h2>
+    )}
     <div class="dt-bar"></div>
-    <div class="dt-team">Equipo<br><b>Multidisciplinario</b></div>
+    {teamLines.length > 0 && (
+      <div class="dt-team">
+        {teamLines.map((line, i) => (
+          <>
+            {i > 0 && <br />}
+            {i === 0 ? line : <b>{line}</b>}
+          </>
+        ))}
+      </div>
+    )}
 
     <div class="dtf" id="dtFlow">
-      {designThinkingFlow.map((node) => (
+      {flow.map((node) => (
         <div
           class:list={['dtf-node', node.px >= 140 && 'dtf-node--lg']}
           style={`width:${node.px}px;height:${node.px}px`}
-          set:html={'stack' in node && node.stack ? node.label.replace(' ', '<br>') : node.label}
+          set:html={node.stack ? node.label.replace(' ', '<br>') : node.label}
         />
       ))}
     </div>
 
     <div class="dt-steps">
-      {designSteps.map((text, index) => (
+      {steps.map((text, index) => (
         <div class="dt-step">
           <div class="lbl">STEP #{index + 1}</div>
           <p>{text}</p>

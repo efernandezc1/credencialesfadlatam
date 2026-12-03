@@ -1,19 +1,29 @@
 ---
 import Panel from '../ui/Panel.astro';
+import type { CredencialSection } from '../../data/credencial';
 
-const words = ['estrategia', 'conocimiento', 'diseño', 'desarrollo'];
+interface Props {
+  section?: CredencialSection;
+}
+
+const { section = {} } = Astro.props;
+const words = section.words ?? [];
+const brandParts = (section.brand ?? '').split(/\s+/).filter(Boolean);
+const fad = brandParts[0] ?? '';
+const latam = brandParts.slice(1).join('');
 ---
 
 <Panel id="integra">
   <div class="eyeimg parallax-soft"></div>
   <div class="ishapes" id="ishapes"></div>
   <div class="itrack">
-    <h2 class="ih" aria-label={`En FAD LATAM integramos ${words.join(', ')}`}>
+    <h2 class="ih" aria-label={`${section.prefix ?? ''} ${section.brand ?? ''} ${section.verb ?? ''} ${words.join(', ')}`.trim()}>
       <span class="ih-line ih-brand">
-        <span class="ih-en">En </span>
-        <span class="ih-fad">FAD</span><span class="ih-latam">LATAM</span>
+        {section.prefix && <span class="ih-en">{section.prefix} </span>}
+        {fad && <span class="ih-fad">{fad}</span>}
+        {latam && <span class="ih-latam">{latam}</span>}
       </span>
-      <span class="ih-line ih-serif">Integramos</span>
+      {section.verb && <span class="ih-line ih-serif">{section.verb}</span>}
       <span class="ih-line ih-words" aria-hidden="true">
         <span class="iword-slot">
           <span class="iword-track">

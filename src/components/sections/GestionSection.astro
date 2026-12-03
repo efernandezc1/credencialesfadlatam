@@ -1,20 +1,18 @@
 ---
 import Panel from '../ui/Panel.astro';
+import type { CredencialSection } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+}
+
+const { section = {} } = Astro.props;
+const pills = section.pills ?? [];
 ---
 
 <Panel id="gestion" class="scene" transition="iris" bgIntensity={3}>
   <div class="wrap">
     <div class="ge-grid">
-      <div class="ge-copy">
-        <h2 class="ge-title fx-words">Gestión asistida, alertas y optimización con IA</h2>
-        <div class="ge-bar"></div>
-        <p class="ge-text">Integramos inteligencia artificial en la operación diaria: auditamos las campañas de forma continua, detectamos variaciones de rendimiento antes de que impacten los resultados y ajustamos pujas y presupuestos con criterio estratégico.</p>
-        <div class="ge-pills">
-          <div class="ge-pill rv">Alertas</div>
-          <div class="ge-pill rv">Análisis</div>
-          <div class="ge-pill rv">Optimización</div>
-        </div>
-      </div>
       <div class="ge-mocks">
         <figure class="gm gm-shot rv">
           <img
@@ -36,6 +34,16 @@ import Panel from '../ui/Panel.astro';
             decoding="async"
           />
         </figure>
+      </div>
+      <div class="ge-copy">
+        {section.title && <h2 class="ge-title fx-words">{section.title}</h2>}
+        <div class="ge-bar"></div>
+        {section.text && <p class="ge-text">{section.text}</p>}
+        <div class="ge-pills">
+          {pills.map((pill) => (
+            <div class="ge-pill rv">{pill}</div>
+          ))}
+        </div>
       </div>
     </div>
   </div>

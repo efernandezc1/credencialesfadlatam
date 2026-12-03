@@ -1,14 +1,22 @@
 ---
 import Panel from '../ui/Panel.astro';
-import { ecoList, tools } from '../../data/content';
+import type { CredencialEco, CredencialSection, CredencialTool } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+  list?: CredencialEco[];
+  tools?: CredencialTool[];
+}
+
+const { section = {}, list = [], tools = [] } = Astro.props;
 ---
 
 <Panel id="ecosistema" class="scene" transition="warp" bgIntensity={2}>
   <div class="wrap">
-    <h2 class="sech fx-words">STACK TECNOLÓGICO</h2>
-    <p class="kick">Trabajamos con herramientas que nos permiten:</p>
+    {section.title && <h2 class="sech fx-words">{section.title}</h2>}
+    {section.kick && <p class="kick">{section.kick}</p>}
     <div class="eco-caps">
-      {ecoList.map((item) => (
+      {list.map((item) => (
         <article class="eco-cap rv">
           <span class="eco-cap-n">{item.n}</span>
           <h3>{item.title}</h3>
@@ -16,13 +24,24 @@ import { ecoList, tools } from '../../data/content';
         </article>
       ))}
     </div>
-    <div class="tools" id="tools">
-      {tools.map((tool) => (
-        <div class="tool">
-            <div class="tile"><img src={tool.icon} alt={tool.name} width="40" height="40" decoding="async" /></div>
-          <span>{tool.name}</span>
+
+    <div class="tools-rail" id="tools-rail" aria-label="Herramientas del stack">
+      <button type="button" class="tools-nav tools-nav--prev" id="tools-prev" aria-label="Anterior">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M15.4 7.4 10.8 12l4.6 4.6L14 18l-6-6 6-6z"/></svg>
+      </button>
+      <div class="tools-viewport" id="tools-viewport">
+        <div class="tools" id="tools">
+          {tools.map((tool) => (
+            <div class="tool">
+              <div class="tile"><img src={tool.icon} alt={tool.name} width="40" height="40" decoding="async" /></div>
+              <span>{tool.name}</span>
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+      <button type="button" class="tools-nav tools-nav--next" id="tools-next" aria-label="Siguiente">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6-6-6z"/></svg>
+      </button>
     </div>
   </div>
 </Panel>

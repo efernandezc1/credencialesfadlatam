@@ -1,17 +1,25 @@
 ---
 import Panel from '../ui/Panel.astro';
 import Eyebrow from '../ui/Eyebrow.astro';
+import type { CredencialSection } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+}
+
+const { section = {} } = Astro.props;
+const lines = section.lines ?? [];
 ---
 
 <Panel id="vision">
   <div class="vis-img parallax-soft"></div>
   <div class="vis-body">
-    <Eyebrow style="margin-bottom:18px">Nuestra visión</Eyebrow>
+    {section.eyebrow && <Eyebrow style="margin-bottom:18px">{section.eyebrow}</Eyebrow>}
     <h2 class="vh">
-      <span><b>No hacemos</b></span>
-      <span><b class="it">marketing</b></span>
-      <span><b>aislado.</b></span>
+      {lines.map((line, i) => (
+        <span><b class={i === 1 ? 'it' : undefined}>{line}</b></span>
+      ))}
     </h2>
   </div>
-  <p class="vis-sub typewriter">Construimos sistemas digitales orientados a conversión.</p>
+  {section.sub && <p class="vis-sub typewriter">{section.sub}</p>}
 </Panel>

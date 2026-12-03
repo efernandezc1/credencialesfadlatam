@@ -2,15 +2,22 @@
 import Panel from '../ui/Panel.astro';
 import Eyebrow from '../ui/Eyebrow.astro';
 import Icon from '../ui/Icon.astro';
-import { resultadosStats } from '../../data/content';
+import type { CredencialSection, CredencialStat } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+  stats?: CredencialStat[];
+}
+
+const { section = {}, stats = [] } = Astro.props;
 ---
 
 <Panel id="resultados" class="scene" transition="iris" bgIntensity={4}>
   <div class="wrap" style="text-align:center">
-    <Eyebrow style="margin-bottom:16px">Resultados</Eyebrow>
-    <h2 class="sech fx-words" style="text-align:center">Impacto generado <span class="grad-pink">en campañas activas</span></h2>
+    {section.eyebrow && <Eyebrow style="margin-bottom:16px">{section.eyebrow}</Eyebrow>}
+    {section.title && <h2 class="sech fx-words" style="text-align:center">{section.title}</h2>}
     <div class="rcards">
-      {resultadosStats.map((stat) => (
+      {stats.map((stat) => (
         <div class="rcard rv">
           <div class="ric"><Icon icon={stat.icon} width={28} /></div>
           <div

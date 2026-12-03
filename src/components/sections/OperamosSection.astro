@@ -1,9 +1,16 @@
 ---
 import Panel from '../ui/Panel.astro';
+import type { CredencialSection } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+}
+
+const { section = {} } = Astro.props;
 ---
 
 <Panel id="operamos" class="scene" transition="curtain" bgIntensity={3}>
   <div class="content wrap">
-    <p class="ops-text fx-words">Operamos en <span class="grad-pink">Lima, Bogotá y Miami</span>, combinando creatividad, tecnología y data para construir marcas más eficientes, escalables y relevantes.</p>
+    {section.text && <p class="ops-text fx-words">{section.text}</p>}
   </div>
 </Panel>

@@ -1,6 +1,12 @@
 ---
 import { SCENE_COUNT } from '../data/scenes';
 import SideMenu from './SideMenu.astro';
+
+interface Props {
+  brand?: string;
+}
+
+const { brand = '' } = Astro.props;
 ---
 
 <!-- Degradado #page-bg retirado: el video de fondo acompaña todo el scroll -->
@@ -27,7 +33,7 @@ import SideMenu from './SideMenu.astro';
 
 <header class="site-header" id="site-header">
   <a href="#" class="site-brand">
-    <img src="/images/logos/fadlatam_logo_full_1.webp" alt="FAD LATAM" width="200" height="65" decoding="async" />
+    <img src="/images/logos/fadlatam_logo_full_1.webp" alt={brand} width="200" height="65" decoding="async" />
   </a>
 </header>
 

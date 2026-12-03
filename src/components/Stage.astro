@@ -1,4 +1,5 @@
 ---
+import type { Credencial } from '../data/credencial';
 import VisionSection from './sections/VisionSection.astro';
 import IntegraSection from './sections/IntegraSection.astro';
 import NosotrosSection from './sections/NosotrosSection.astro';
@@ -8,8 +9,6 @@ import EnfoqueSection from './sections/EnfoqueSection.astro';
 import ServCardsSection from './sections/ServCardsSection.astro';
 import GeneramosSection from './sections/GeneramosSection.astro';
 import ResultadosSection from './sections/ResultadosSection.astro';
-// TEMP oculto — reactivar Casos de éxito cuando corresponda
-// import CasosSection from './sections/CasosSection.astro';
 import ProcesoSection from './sections/ProcesoSection.astro';
 import DesignThinkingSection from './sections/DesignThinkingSection.astro';
 import PartnersSection from './sections/PartnersSection.astro';
@@ -18,27 +17,32 @@ import GestionSection from './sections/GestionSection.astro';
 import EcosistemaSection from './sections/EcosistemaSection.astro';
 import MarcasSection from './sections/MarcasSection.astro';
 import FinalCoverSection from './sections/FinalCoverSection.astro';
+
+interface Props {
+  cred: Credencial;
+}
+
+const { cred } = Astro.props;
+const s = cred.sections;
 ---
 
 <div id="stage">
   <div class="stage-ring" aria-hidden="true"></div>
-  <VisionSection />
-  <IntegraSection />
-  <NosotrosSection />
-  <IndustriasSection />
-  <OperamosSection />
-  <EnfoqueSection />
-  <ServCardsSection />
-  <GeneramosSection />
-  <ResultadosSection />
-  {/* TEMP oculto — reactivar Casos de éxito cuando corresponda */}
-  {/* <CasosSection /> */}
-  <ProcesoSection />
-  <DesignThinkingSection />
-  <PartnersSection />
-  <SincronizacionSection />
-  <GestionSection />
-  <EcosistemaSection />
-  <MarcasSection />
-  <FinalCoverSection />
+  <VisionSection section={s.vision} />
+  <IntegraSection section={s.integra} />
+  <NosotrosSection section={s.nosotros} />
+  <IndustriasSection section={s.industrias} />
+  <OperamosSection section={s.operamos} />
+  <EnfoqueSection section={s.enfoque} cards={cred.enfoqueCards} />
+  <ServCardsSection section={s.servicios} services={cred.services} />
+  <GeneramosSection section={s.generamos} cards={cred.generamosCards} />
+  <ResultadosSection section={s.resultados} stats={cred.resultadosStats} />
+  <ProcesoSection section={s.proceso} steps={cred.procesoSteps} />
+  <DesignThinkingSection section={s.design} steps={cred.designSteps} />
+  <PartnersSection section={s.partners} items={cred.partnersItems} />
+  <SincronizacionSection section={s.sync} tools={cred.syncTools} />
+  <GestionSection section={s.gestion} />
+  <EcosistemaSection section={s.ecosistema} list={cred.ecoList} tools={cred.tools} />
+  <MarcasSection section={s.marcas} brands={cred.brands} />
+  <FinalCoverSection url={cred.siteMeta.url} brand={cred.siteMeta.brand} />
 </div>

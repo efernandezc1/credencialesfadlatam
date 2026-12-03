@@ -1,5 +1,10 @@
 ---
-import { introPainCards } from '../data/content';
+interface Props {
+  cards?: string[];
+  brand?: string;
+}
+
+const { cards = [], brand = '' } = Astro.props;
 ---
 
 <div id="intro">
@@ -8,7 +13,7 @@ import { introPainCards } from '../data/content';
   <div class="layer panel pain">
     <h2>Muchas empresas invierten en marketing digital sin claridad sobre qué <span class="grad-pink">genera resultados:</span></h2>
     <div class="paincards">
-      {introPainCards.map((text) => (
+      {cards.map((text) => (
         <div class="pcard2"><span class="o"></span>{text}</div>
       ))}
     </div>
@@ -21,7 +26,7 @@ import { introPainCards } from '../data/content';
   <div class="layer cover-ct">
     <div class="tagline">Marketing diseñado para crecer<br>con data y tecnología</div>
     <div class="logo">
-      <img class="logo-img logo-anim" src="/images/logos/fadlatam_logo_full_1.webp" alt="FAD LATAM" width="1514" height="494" decoding="async" />
+      <img class="logo-img logo-anim" src="/images/logos/fadlatam_logo_full_1.webp" alt={brand} width="1514" height="494" decoding="async" />
     </div>
     <div class="baseline"></div>
   </div>
@@ -30,7 +35,7 @@ import { introPainCards } from '../data/content';
     <video
       id="intro-video"
       class="portal-video"
-      src="/video/FAD_LATAM_WordFlash_vf.mp4"
+      src="/video/video_fad_latam.webm"
       playsinline
       preload="auto"
       loop

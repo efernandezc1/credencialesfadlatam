@@ -1,10 +1,18 @@
 ---
 import Panel from '../ui/Panel.astro';
+import type { CredencialSection } from '../../data/credencial';
+
+interface Props {
+  section?: CredencialSection;
+}
+
+const { section = {} } = Astro.props;
+const words = section.words ?? [];
 ---
 
 <Panel id="industrias">
-  <div class="ind-track" aria-live="polite">
-    <div class="indword is-active" id="indWordA">REAL ESTATE</div>
-    <div class="indword" id="indWordB" aria-hidden="true"></div>
+  <div class="ind-track" data-words={JSON.stringify(words)} aria-live="polite">
+    <div class="indword is-active" id="indWordA">{words[0] ?? ''}</div>
+    <div class="indword" id="indWordB" aria-hidden="true">{words[1] ?? ''}</div>
   </div>
 </Panel>
