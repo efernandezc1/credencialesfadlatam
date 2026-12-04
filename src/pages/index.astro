@@ -17,13 +17,6 @@ try {
 } catch {
   cred = null;
 }
-
-Astro.response.headers.set(
-  'Cache-Control',
-  cred
-    ? 'public, s-maxage=60, stale-while-revalidate=300'
-    : 'no-store',
-);
 ---
 
 <BaseLayout title={cred?.siteMeta.title ?? ''} description={cred?.siteMeta.description ?? ''}>

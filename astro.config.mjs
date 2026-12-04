@@ -1,13 +1,8 @@
 // @ts-check
-import { defineConfig, passthroughImageService } from 'astro/config';
-import vercel from '@astrojs/vercel';
+import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  output: 'server',
-  adapter: vercel(),
-  image: {
-    service: passthroughImageService(),
-  },
+  output: 'static',
   vite: {
     optimizeDeps: {
       include: ['gsap', 'lenis', 'three'],
