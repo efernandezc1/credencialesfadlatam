@@ -798,16 +798,15 @@ html.lenis body {
   100% { transform: translateY(200%); opacity: 0; }
 }
 
-/* Atajos de teclado — ícono inferior */
+/* Atajos de teclado — esquina superior derecha, no tapa las cards */
 .kbd-hint {
   position: fixed;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
+  top: clamp(16px, 2.2vh, 28px);
+  right: var(--content-gutter);
   z-index: 160;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   gap: 10px;
   pointer-events: auto;
 }
@@ -836,9 +835,10 @@ html.lenis body {
 
 .kbd-hint-panel {
   position: absolute;
-  bottom: calc(100% + 12px);
-  left: 50%;
-  transform: translateX(-50%);
+  top: calc(100% + 12px);
+  right: 0;
+  left: auto;
+  transform: none;
   min-width: 260px;
   padding: 14px 16px;
   border-radius: 14px;
@@ -2077,67 +2077,139 @@ h1, h2, h3, h4 {
 }
 
 #stage #servcards .panel-inner {
-  align-items: center !important;
-  justify-content: center !important;
-  padding-top: clamp(72px, 10vh, 110px) !important;
-  padding-bottom: clamp(48px, 8vh, 80px) !important;
-  padding-left: var(--content-gutter) !important;
-  padding-right: var(--content-gutter) !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  padding: 0 !important;
 }
 
-.sv-wrap {
+.sv-hero {
+  position: relative;
   width: 100%;
-  max-width: none;
-  text-align: left;
+  height: 100%;
+  min-height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 8px;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.sv-hero-bg,
+.sv-hero-shade {
+  position: absolute;
+  inset: 0;
+}
+
+.sv-hero-bg { z-index: 0; background: #070714; }
+.sv-hero-shade {
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(7, 7, 20, 0.72) 0%, rgba(7, 7, 20, 0.18) 48%, rgba(7, 7, 20, 0.4) 100%),
+    linear-gradient(180deg, rgba(7, 7, 20, 0.2) 0%, rgba(7, 7, 20, 0.08) 42%, rgba(7, 7, 20, 0.92) 100%);
+  pointer-events: none;
+}
+
+.sv-hero-img,
+.sv-hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+
+.sv-hero-img.is-on,
+.sv-hero-video.is-on { opacity: 1; }
+
+.sv-hero-copy {
+  position: relative;
+  z-index: 3;
+  align-self: flex-start;
+  width: min(46rem, calc(100% - 2 * var(--content-gutter)));
+  max-width: none;
+  margin: 0 auto 0 0;
+  padding: 0 var(--content-gutter) 1.2rem;
+  text-align: left;
+}
+
+.sv-eyebrow,
+.sv-hero-title,
+.sv-hero-lead {
+  display: block;
+  width: 100%;
+  text-align: left;
 }
 
 .sv-eyebrow {
-  margin-bottom: 18px;
-  letter-spacing: 0.14em;
+  margin: 0 0 10px;
+  font-family: var(--font-sans);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  font-size: clamp(15px, 1.25vw, 18px);
+  font-size: 12px;
   font-weight: 600;
-  padding: 0 var(--content-gutter);
-  text-align: left;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sv-hero-title {
+  margin: 0 0 12px;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: clamp(2rem, 4.4vw, 4.2rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: #fff;
+  text-transform: uppercase;
+}
+
+.sv-hero-lead {
+  margin: 0;
+  max-width: 38rem;
+  font-family: var(--font-sans);
+  font-size: clamp(14px, 1.2vw, 17px);
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+#stage #servcards .eyebrow2.sv-eyebrow,
+#stage #servcards .sv-eyebrow,
+#stage #servcards .sv-hero-title,
+#stage #servcards .sv-hero-lead {
+  text-align: left !important;
 }
 
 #stage #servcards .eyebrow2.sv-eyebrow {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
+  color: rgba(255, 255, 255, 0.72) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, 0.72) !important;
   opacity: 1 !important;
   text-shadow: none;
   mix-blend-mode: normal;
-  align-self: flex-start;
-  width: 100%;
-  position: relative;
-  z-index: 3;
-  margin-top: 0;
-  margin-bottom: 16px;
+}
+
+#stage #servcards .sv-card-title {
+  font-family: var(--font-sans) !important;
 }
 
 .sv-rail-wrap {
-  width: 100%;
   position: relative;
-  perspective: none;
+  z-index: 3;
+  width: 100%;
+  padding: 0 0 clamp(56px, 8vh, 88px);
 }
 
 .sv-rail {
   display: flex;
-  gap: clamp(14px, 2vw, 24px);
+  gap: clamp(18px, 2vw, 28px);
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
-  padding: 8px var(--content-gutter) 12px;
+  padding: 10px var(--content-gutter) 8px;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  max-height: min(52vh, 420px);
 }
 
 .sv-rail::-webkit-scrollbar {
@@ -2163,77 +2235,66 @@ h1, h2, h3, h4 {
 
 .svcard {
   position: relative;
-  flex: 0 0 min(38vw, 360px);
-  width: min(38vw, 360px);
-  height: min(46vh, 380px);
-  max-height: 380px;
-  aspect-ratio: auto;
+  flex: 0 0 min(18vw, 210px);
+  width: min(18vw, 210px);
   scroll-snap-align: start;
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
   padding: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
+  border: 0;
+  background: transparent;
   display: block;
-  overflow: hidden;
-  transform-style: flat;
-  will-change: transform;
-  transition: border-color 0.35s ease, box-shadow 0.35s ease;
-  cursor: grab;
+  overflow: visible;
+  cursor: pointer;
   box-shadow: none !important;
 }
 
 .sv-media-btn {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   width: 100%;
-  height: 100%;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   text-align: left;
-  cursor: inherit;
-  position: relative;
-  min-height: 100%;
+  cursor: pointer;
+  gap: 14px;
 }
 
 .sv-media-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 1;
-  display: none; /* se muestra solo si carga OK */
-}
-
-.svcard.has-image .sv-media-img {
   display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #14111c;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 0.2s ease, transform 0.25s ease;
 }
 
-.svcard.has-image .sv-card-inner {
-  background: linear-gradient(180deg, transparent 35%, rgba(8, 10, 40, 0.88) 100%);
+.svcard.is-on .sv-media-img,
+.svcard:hover .sv-media-img {
+  outline-color: #fff;
+  transform: scale(1.03);
 }
 
-.svcard .sv-card-inner {
-  padding: clamp(20px, 2.4vw, 28px);
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  box-sizing: border-box;
-  gap: 0;
-}
-
-.svcard:hover {
-  border-color: rgba(var(--pink-rgb), 0.42);
-  box-shadow:
-    0 16px 48px rgba(var(--pink-rgb), 0.14),
-    0 0 0 1px rgba(var(--pink-rgb), 0.12);
+.sv-card-title {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.88);
+  text-align: left;
+  text-transform: none;
+  padding: 2px 2px 0;
+  min-height: 2.7em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .svcard.is-active {
@@ -4228,8 +4289,7 @@ footer h2 {
 #stage .panel.scene .panel-inner .tools,
 /* Servicios: única sección ancha (carrusel) */
 #stage #servcards .panel-inner {
-  padding-left: var(--content-gutter) !important;
-  padding-right: var(--content-gutter) !important;
+  padding: 0 !important;
 }
 
 #stage #servcards .panel-inner > .wrap {

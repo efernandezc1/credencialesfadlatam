@@ -126,27 +126,40 @@ function applyCredencial(cred) {
   const servicios = section('servcards');
   if (servicios && s.servicios) {
     text(servicios.querySelector('.sv-eyebrow'), s.servicios.eyebrow);
-    sync(servicios.querySelector('#svStage'), '.svcard', cred.services, (node, service) => {
-      text(node.querySelector('.sv-num'), service.n);
-      text(node.querySelector('.sv-headline'), service.t);
-      text(node.querySelector('.sv-lead'), service.d);
-      const btn = node.querySelector('.sv-media-btn');
-      if (btn) btn.setAttribute('aria-label', `Ver video: ${service.t}`);
-      const tags = node.querySelector('.sv-tags');
-      if (tags) {
-        tags.replaceChildren(...service.tags.map((tag) => {
-          const li = document.createElement('li');
-          li.textContent = tag;
-          return li;
-        }));
-      }
-    });
-    sync(servicios.querySelector('#svDots'), '.sv-dot', cred.services, (node, service, i) => {
+    const samples = [
+      { image: '/images/fondo_credenciales.webp' },
+      { image: '/images/background_fad_latam.webp' },
+      { image: '/images/fusion-digital-workspace-dash.png' },
+      { image: '/images/gestion-meta-vv.png', video: '/video/FAD_LATAM_WordFlash_vf.mp4' },
+    ];
+    sync(servicios.querySelector('#svStage'), '.svcard', cred.services, (node, service, i) => {
+      const sample = samples[i % samples.length];
+      const uploaded = service.image || '';
+      const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(uploaded);
+      const video = isVid ? uploaded : (sample.video || '');
+      const image = uploaded && !isVid ? uploaded : (video ? '' : sample.image);
+      const thumb = uploaded && !isVid ? uploaded : sample.image;
+      node.dataset.image = image;
+      node.dataset.video = video;
+      node.dataset.lead = service.d || '';
       node.classList.toggle('is-on', i === 0);
-      node.dataset.idx = String(i);
-      node.setAttribute('aria-label', `Servicio ${service.n}`);
-      node.setAttribute('aria-current', i === 0 ? 'true' : 'false');
+      node.classList.add('has-image');
+      text(node.querySelector('.sv-card-title'), service.t);
+      const btn = node.querySelector('.sv-media-btn');
+      if (btn) btn.setAttribute('aria-label', service.t);
+      const img = node.querySelector('.sv-media-img');
+      if (img) img.src = thumb;
     });
+    const first = cred.services[0];
+    if (first) {
+      text(servicios.querySelector('[data-sv-title]'), first.t);
+      text(servicios.querySelector('[data-sv-lead]'), first.d);
+      const hero = servicios.querySelector('[data-sv-hero-a]');
+      if (hero && first.image) {
+        hero.src = first.image;
+        hero.classList.add('is-on');
+      }
+    }
   }
 
   const generamos = section('generamos');

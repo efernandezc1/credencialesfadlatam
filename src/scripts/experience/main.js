@@ -57,7 +57,7 @@ const CONTENT_LEAVES = [
   '.ecard', '.gcard', '.rcard', '.pcard', '.eco-cap', '.case', '.tool', '.dtf-node', '.team-bar',
   '.case h3', '.case .meta', '.ecard h3', '.ecard p', '.gcard h3', '.gcard p',
   '.pcard h3', '.pcard p', '.eco-cap h3', '.eco-cap p',
-  '.svcard .sv-headline', '.svcard .sv-lead', '.svcard .sv-num', '.svcard .sv-tags',
+  '.svcard', '.sv-hero-title', '.sv-hero-lead', '.sv-eyebrow',
   '.rcard .big', '.rcard .lbl', '.pt-text', '.pt-item', '.sy-title', '.ge-title',
   '.ge-text', '.ge-bar',
   '.dt-step', '.dt-team', '.dt-bar',
@@ -407,10 +407,10 @@ function updateExperience(globalProgress) {
     renderScenes(sceneP, scrollingBack);
     gsap.set(scenePanels[0], { opacity: t, visibility: 'visible', zIndex: 10 });
     if (scenePanels[0]?._inner) {
-      gsap.set(scenePanels[0]._inner, { scale: 0.94 + t * 0.06, opacity: 1, force3D: true });
+      gsap.set(scenePanels[0]._inner, { scale: 1, opacity: 1, force3D: true });
       ensureContentVisible(scenePanels[0]._inner);
       const visImg = scenePanels[0].querySelector('.vis-img');
-      if (visImg) gsap.set(visImg, { opacity: Math.max(0.2, t), scale: 0.96 + t * 0.04, force3D: true });
+      if (visImg) gsap.set(visImg, { opacity: t, scale: 1, force3D: true });
     }
     updateSceneCounter(0);
   } else {
@@ -640,7 +640,7 @@ function runSceneLogic(panel, id, local, fastScroll = false, contentShowAt = CON
       if (img) {
         img.style.clipPath = 'none';
         const t = fastScroll ? 1 : gsap.parseEase('power2.out')(hold);
-        gsap.set(img, { scale: 0.82 + t * 0.18, opacity: t, transformOrigin: '50% 20%', force3D: true });
+        gsap.set(img, { scale: 1, opacity: t, transformOrigin: '50% 20%', force3D: true });
       }
       break;
     }
@@ -1248,17 +1248,6 @@ function playPanelEnter(panel, id) {
   // deja el contenido visible un frame => flash "se ve, desaparece y anima".
   const tl = gsap.timeline({ defaults: { ease: 'power1.out', immediateRender: true } });
 
-  if (id === 'gestion' || id === 'partners' || id === 'sincronizacion') {
-    if (id === 'gestion') playGestionEnter(panel, tl);
-    else if (id === 'partners') playPartnersEnter(panel, tl);
-    else playSincronizacionEnter(panel, tl);
-    tl.eventCallback('onComplete', () => {
-      playIdleFloat(inner);
-      settleCardDepth(inner);
-    });
-    return;
-  }
-
   if (id === 'finalcover') {
     forceFinalLogoVisible(inner);
     const logo = inner.querySelector('.fc-logo');
@@ -1278,116 +1267,38 @@ function playPanelEnter(panel, id) {
   }
 
   const labels = inner.querySelectorAll('.eyebrow2:not(.sv-eyebrow), .num, .mk-sub');
-  const decodeEls = inner.querySelectorAll(DECODE_SELECTOR);
+  const titles = inner.querySelectorAll(DECODE_SELECTOR);
   const lines = inner.querySelectorAll('.fx-ch');
-  const typeEls = inner.querySelectorAll(TYPE_SELECTOR);
-  // pt-item / sy-tool / dt-c / dt-step: sin rotationY 3D (evita saltos de alineación)
+  const copies = inner.querySelectorAll(`${TYPE_SELECTOR}, .typewriter, .vis-sub, .ih`);
   const blocks = inner.querySelectorAll('.ecard, .gcard, .rcard, .pcard, .eco-cap, .case, .tool, .team-bar, .gm, .ge-pill, .dash, .rv:not(.ecard):not(.gcard):not(.rcard):not(.pcard):not(.eco-cap):not(.case):not(.tool):not(.team-bar):not(.pt-item):not(.sy-tool):not(.gm):not(.dt-step):not(.dtf-node):not(.ge-pill):not(.dash)');
   const listRows = inner.querySelectorAll('.pt-item, .sy-tool');
-  // .dtf-node: no animar (evita pelear con hover scale / alineación)
   const flatRows = inner.querySelectorAll('.dt-step');
-  const plain = inner.querySelectorAll('.vis-sub:not(.typewriter), .ih');
 
-  /* 0 — solo los chars de decode/typing se ocultan a mano (los revela un
-     callback, no un .from()). Las tarjetas/planos NO se tocan aquí: sus
-     .from() con immediateRender:true ya leen el estado visible que dejó
-     ensureContentVisible() como destino y aplican el estado oculto en este
-     mismo tick. Si los pusiéramos a opacity:0 antes, el .from() leería 0
-     como destino y animaría "de 0 a 0" (nunca aparecerían). */
-  decodeEls.forEach((el) => {
-    const cs = el.querySelectorAll('.c, .ch');
-    if (cs.length) gsap.set(cs, { opacity: 0, y: 4, filter: 'none' });
-  });
-  typeEls.forEach((el) => {
-    const cs = el.querySelectorAll('.tc');
-    if (cs.length) gsap.set(cs, { opacity: 0 });
+  /* El texto entra entero. Los chars de decode y máquina quedan visibles. */
+  inner.querySelectorAll('.c, .ch, .tc, .w').forEach((c) => {
+    gsap.set(c, { opacity: 1, y: 0, x: 0, scale: 1, filter: 'none' });
   });
 
-  /* 1 — etiquetas: solo fade */
-  if (labels.length) {
-    tl.from(labels, {
-      opacity: 0, duration: 0.95, stagger: 0.04, ease: 'power1.inOut',
-    }, 0);
-  }
-
-  /* 2 — títulos: decode (chars ya con fade interno) */
-  decodeEls.forEach((el, i) => {
-    const words = el.querySelectorAll('.w');
-    if (words.length) gsap.set(words, { opacity: 1, y: 0, x: 0, scale: 1, filter: 'none' });
-    tl.add(() => decodeTitle(el), 0.1 + i * 0.06);
-  });
-
-  /* 3 — líneas / plain: solo desvanecimiento */
-  if (lines.length) {
-    tl.from(lines, {
-      opacity: 0, duration: 1.0, stagger: 0.1, ease: 'power1.inOut',
-    }, 0.06);
-  }
-
-  plain.forEach((el) => tl.from(el, {
-    opacity: 0, duration: 0.95, ease: 'power1.inOut',
-  }, 0.12));
-
-  /* 4 — tarjetas / filas: solo fade escalonado */
-  const CARD_EACH = 0.08;
-  const CARD_START = 0.18;
-  if (blocks.length) {
-    gsap.set(blocks, { clearProps: 'rotationY,rotationX,z,transformPerspective' });
-    tl.from(blocks, {
+  const fadeIn = (nodes, at) => {
+    if (!nodes.length) return;
+    gsap.set(nodes, { clearProps: 'rotationY,rotationX,z,transformPerspective' });
+    tl.from(nodes, {
       opacity: 0,
-      duration: 0.85,
-      stagger: CARD_EACH,
+      duration: 0.9,
+      stagger: 0.04,
       ease: 'power1.inOut',
-    }, CARD_START);
-    blocks.forEach((b, i) => {
-      b._depthSet = true;
-      tl.add(() => scanSweep(b), CARD_START + 0.35 + i * CARD_EACH);
-    });
-  }
+    }, at);
+  };
 
-  if (listRows.length) {
-    gsap.set(listRows, { clearProps: 'rotationY,rotationX,z,transformPerspective' });
-    tl.from(listRows, {
-      opacity: 0,
-      duration: 0.85,
-      stagger: 0.06,
-      ease: 'power1.inOut',
-    }, CARD_START);
-    listRows.forEach((row) => { row._depthSet = true; });
-  }
+  fadeIn(labels, 0);
+  fadeIn(titles, 0.06);
+  fadeIn(lines, 0.06);
+  fadeIn(copies, 0.1);
+  fadeIn(blocks, 0.12);
+  fadeIn(listRows, 0.12);
+  fadeIn(flatRows, 0.12);
+  [...blocks, ...listRows, ...flatRows].forEach((node) => { node._depthSet = true; });
 
-  if (flatRows.length) {
-    gsap.set(flatRows, { clearProps: 'rotationY,rotationX,z,transformPerspective', transform: 'none' });
-    tl.from(flatRows, {
-      opacity: 0,
-      duration: 0.85,
-      stagger: 0.05,
-      ease: 'power1.inOut',
-    }, CARD_START);
-    flatRows.forEach((row) => { row._depthSet = true; });
-  }
-
-  /* 5 — párrafos: escritura a máquina (después del decode del título;
-     los de tarjetas arrancan cuando su tarjeta ya aterrizó) */
-  typeEls.forEach((el, i) => {
-    const inList = el.closest('.pt-item, .sy-tool');
-    const inFlat = el.closest('.dt-step, .dtf-node');
-    const inCard = el.closest('.ecard, .gcard, .rcard, .pcard, .case, .team-bar, .gm');
-    let at = 0.32 + i * 0.09;
-    if (inList) {
-      at = CARD_START + 0.28 + [...listRows].indexOf(inList) * 0.08;
-    } else if (inFlat) {
-      at = CARD_START + 0.28 + [...flatRows].indexOf(inFlat) * 0.04;
-    } else if (inCard) {
-      at = CARD_START + 0.34 + [...blocks].indexOf(inCard) * CARD_EACH;
-    }
-    tl.add(() => typeChars(el), Math.max(0.22, at));
-  });
-
-  const typeRoots = [inner, panel];
-  typeRoots.forEach((root) => {
-    root.querySelectorAll('.typewriter:not([data-typed])').forEach((el, i) => runTypewriter(el, 0.4 + i * 0.25));
-  });
   if (id === 'servcards') playServcardsEnter(inner, tl);
   if (id === 'integra') resetIntegraWords(panel);
   if (id === 'industrias') startIndustriasCycle(panel);
@@ -1401,7 +1312,7 @@ function playPanelEnter(panel, id) {
 
 /** Tarjetas con borde: siempre planas (sin tilt/profundidad 3D). */
 const FLAT_CARD_SELECTOR = '.ecard, .gcard, .pcard, .rcard, .eco-cap, .case, .pcard2, .gm, .team-bar';
-const TILT_SELECTOR = '.tool, .svcard';
+const TILT_SELECTOR = '.tool';
 
 function settleCardDepth(inner) {
   if (!inner) return;
@@ -1598,13 +1509,10 @@ function initServicesCards() {
 }
 
 function playServcardsEnter(inner, tl) {
-  const eyebrow = inner.querySelector('.sv-eyebrow');
+  const copy = inner.querySelectorAll('.sv-eyebrow, .sv-hero-title, .sv-hero-lead');
   const cards = [...inner.querySelectorAll('.svcard')];
-  const hint = inner.querySelector('.sv-scroll-hint');
-
-  if (eyebrow) {
-    gsap.set(eyebrow, { opacity: 1 });
-    tl.from(eyebrow, { opacity: 0, duration: 0.7, ease: 'power1.inOut' }, 0);
+  if (copy.length) {
+    tl.from(copy, { opacity: 0, duration: 0.8, stagger: 0.04, ease: 'power1.inOut' }, 0);
   }
   if (cards.length) {
     tl.from(cards, {
@@ -1612,22 +1520,7 @@ function playServcardsEnter(inner, tl) {
       duration: 0.85,
       stagger: 0.08,
       ease: 'power1.inOut',
-    }, 0.1);
-    cards.forEach((card, i) => {
-      tl.add(() => scanSweep(card), 0.35 + i * 0.08);
-    });
-  }
-  if (hint) {
-    tl.from(hint, { opacity: 0, duration: 0.6, ease: 'power1.inOut' }, 0.45);
-  }
-  const dots = inner.querySelector('#svDots');
-  if (dots) {
-    tl.from(dots.querySelectorAll('.sv-dot'), {
-      opacity: 0,
-      duration: 0.45,
-      stagger: 0.05,
-      ease: 'power1.inOut',
-    }, 0.5);
+    }, 0.12);
   }
 }
 
@@ -1759,29 +1652,39 @@ function initServcardsRail() {
     rail._wheelResume = setTimeout(() => { servcardsAutoPaused = false; }, 2400);
   }, { passive: false });
 
-  // Drag horizontal (si hubo arrastre, no dispara click de video)
   let drag = null;
   rail.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     drag = { x: e.clientX, left: rail.scrollLeft, pid: e.pointerId, moved: false };
-    rail.setPointerCapture(e.pointerId);
-    rail.style.cursor = 'grabbing';
     servcardsAutoPaused = true;
   });
   rail.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.pid) return;
     const dx = e.clientX - drag.x;
-    if (Math.abs(dx) > 4) drag.moved = true;
+    if (Math.abs(dx) > 8 && !drag.moved) {
+      drag.moved = true;
+      try { rail.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      rail.style.cursor = 'grabbing';
+    }
+    if (!drag.moved) return;
     rail.scrollLeft = drag.left - dx;
     syncServcardsDotFromScroll();
   });
   const endDrag = (e) => {
     if (!drag || e.pointerId !== drag.pid) return;
-    if (drag.moved) rail.dataset.svDragged = '1';
+    const moved = drag.moved;
     drag = null;
     rail.style.cursor = '';
     clearTimeout(rail._wheelResume);
     rail._wheelResume = setTimeout(() => { servcardsAutoPaused = false; }, 1800);
+    if (moved) {
+      rail.dataset.svDragged = '1';
+      return;
+    }
+    const card = e.target.closest?.('.svcard');
+    if (!card) return;
+    const index = [...rail.querySelectorAll('.svcard')].indexOf(card);
+    if (index >= 0) setServHero(index);
   };
   rail.addEventListener('pointerup', endDrag);
   rail.addEventListener('pointercancel', endDrag);
@@ -1810,7 +1713,6 @@ function initServcardsRail() {
       img.style.display = 'block';
     };
     const hide = () => {
-      img.remove();
       card?.classList.remove('has-image');
     };
     if (img.complete && img.naturalWidth > 0) show();
@@ -1821,55 +1723,56 @@ function initServcardsRail() {
   });
 }
 
-function initServVideoModal() {
-  const modal = document.getElementById('sv-video-modal');
-  const video = document.getElementById('sv-modal-video');
-  const closeBtn = modal?.querySelector('.sv-modal-close');
-  if (!modal || !video) return;
-
-  const close = () => {
-    modal.classList.remove('is-open');
-    modal.setAttribute('aria-hidden', 'true');
+function setServHero(index) {
+  const hero = document.querySelector('[data-sv-hero]');
+  const cards = [...document.querySelectorAll('#svStage .svcard')];
+  const card = cards[index];
+  if (!hero || !card) return;
+  cards.forEach((item, i) => item.classList.toggle('is-on', i === index));
+  const title = hero.querySelector('[data-sv-title]');
+  const lead = hero.querySelector('[data-sv-lead]');
+  const name = card.querySelector('.sv-card-title')?.textContent || '';
+  if (title) title.textContent = name;
+  if (lead) lead.textContent = card.dataset.lead || '';
+  const videoSrc = card.getAttribute('data-video') || card.dataset.video || '';
+  const imageSrc = card.getAttribute('data-image') || card.dataset.image || '';
+  const video = hero.querySelector('[data-sv-hero-video]');
+  const imgs = [...hero.querySelectorAll('.sv-hero-img')];
+  const abs = (value) => {
+    try { return new URL(value, location.href).href; } catch { return value; }
+  };
+  if (videoSrc && video) {
+    imgs.forEach((img) => img.classList.remove('is-on'));
+    video.hidden = false;
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    if (abs(video.currentSrc || video.src) !== abs(videoSrc)) {
+      video.src = videoSrc;
+      video.load();
+    }
+    video.classList.add('is-on');
+    const play = video.play();
+    if (play?.catch) play.catch(() => {});
+    return;
+  }
+  if (video) {
     video.pause();
-    video.removeAttribute('src');
-    try { video.load(); } catch { /* ignore */ }
-  };
+    video.classList.remove('is-on');
+  }
+  if (!imageSrc) return;
+  const shown = imgs.find((img) => img.classList.contains('is-on'));
+  const next = imgs.find((img) => img !== shown) || imgs[0];
+  if (!next) return;
+  if (shown && abs(shown.currentSrc || shown.src) === abs(imageSrc)) return;
+  next.hidden = false;
+  next.src = imageSrc;
+  next.classList.add('is-on');
+  if (shown) shown.classList.remove('is-on');
+}
 
-  const open = (src) => {
-    if (!src) return;
-    video.onerror = () => close();
-    video.src = src;
-    modal.classList.add('is-open');
-    modal.setAttribute('aria-hidden', 'false');
-    const p = video.play();
-    if (p?.catch) p.catch(() => close());
-  };
-
-  document.querySelectorAll('#svStage .sv-media-btn').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      const rail = getServcardsRail();
-      if (rail?.dataset.svDragged === '1') {
-        delete rail.dataset.svDragged;
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-      e.preventDefault();
-      e.stopPropagation();
-      open(btn.getAttribute('data-video') || '');
-    });
-  });
-
-  closeBtn?.addEventListener('click', (e) => {
-    e.preventDefault();
-    close();
-  });
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) close();
-  });
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal.classList.contains('is-open')) close();
-  });
+function initServVideoModal() {
+  setServHero(0);
 }
 
 /* --------------------------------------------------------------------------

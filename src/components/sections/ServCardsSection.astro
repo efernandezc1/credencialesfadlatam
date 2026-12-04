@@ -1,60 +1,73 @@
 ---
 import Panel from '../ui/Panel.astro';
-import Eyebrow from '../ui/Eyebrow.astro';
-import type { CredencialSection, CredencialService } from '../../data/credencial';
+import { credencialAssetUrl, type CredencialSection, type CredencialService } from '../../data/credencial';
 
 interface Props {
   section?: CredencialSection;
   services?: CredencialService[];
+  brand?: string;
+}
+
+const SAMPLES = [
+  { image: '/images/fondo_credenciales.webp' },
+  { image: '/images/background_fad_latam.webp' },
+  { image: '/images/fusion-digital-workspace-dash.png' },
+  { image: '/images/gestion-meta-vv.png', video: '/video/FAD_LATAM_WordFlash_vf.mp4' },
+];
+
+function isVideo(url: string) {
+  return /\.(mp4|webm|mov)(\?|$)/i.test(url);
+}
+
+function mediaFor(service: CredencialService, i: number) {
+  const sample = SAMPLES[i % SAMPLES.length];
+  const uploaded = credencialAssetUrl(service.image);
+  const src = uploaded || sample.image;
+  const video = uploaded && isVideo(uploaded) ? uploaded : (sample.video || '');
+  return {
+    thumb: src,
+    image: video ? '' : src,
+    video,
+  };
 }
 
 const { section = {}, services = [] } = Astro.props;
+const first = mediaFor(services[0] ?? { n: '', t: '', d: '', tags: [], image: '' }, 0);
 ---
 
-<Panel id="servcards" class="scene" transition="deep" bgIntensity={2}>
-  <div class="wrap sv-wrap">
-    {section.eyebrow && <Eyebrow class="sv-eyebrow">{section.eyebrow}</Eyebrow>}
+<Panel id="servcards" class="scene sv-scene" transition="deep" bgIntensity={2}>
+  <div class="sv-hero" data-sv-hero>
+    <div class="sv-hero-bg" aria-hidden="true">
+      <img class={`sv-hero-img${first.video ? '' : ' is-on'}`} src={first.image || first.thumb} alt="" data-sv-hero-a />
+      <img class="sv-hero-img" alt="" data-sv-hero-b hidden />
+      <video class={`sv-hero-video${first.video ? ' is-on' : ''}`} data-sv-hero-video muted loop playsinline preload="metadata" src={first.video || undefined}></video>
+    </div>
+    <div class="sv-hero-shade" aria-hidden="true"></div>
+    <div class="sv-hero-copy">
+      {section.eyebrow && <p class="sv-eyebrow">{section.eyebrow}</p>}
+      <h2 class="sv-hero-title" data-sv-title>{services[0]?.t ?? ''}</h2>
+      <p class="sv-hero-lead" data-sv-lead>{services[0]?.d ?? ''}</p>
+    </div>
     <div class="sv-rail-wrap">
       <div class="sv-rail" id="svStage" role="list" data-lenis-prevent>
-        {services.map((service) => (
-          <article class="svcard" role="listitem">
-            <button
-              type="button"
-              class="sv-media-btn"
-              data-video=""
-              aria-label={`Ver video: ${service.t}`}
+        {services.map((service, i) => {
+          const media = mediaFor(service, i);
+          return (
+            <article
+              class:list={['svcard', { 'is-on': i === 0, 'has-image': true }]}
+              role="listitem"
+              data-image={media.image}
+              data-video={media.video}
+              data-lead={service.d}
             >
-              <div class="sv-card-inner">
-                <span class="sv-num">{service.n}</span>
-                <h2 class="sv-headline">{service.t}</h2>
-                <p class="sv-lead">{service.d}</p>
-                <ul class="sv-tags">
-                  {service.tags.map((tag) => <li>{tag}</li>)}
-                </ul>
-              </div>
-            </button>
-          </article>
-        ))}
+              <button type="button" class="sv-media-btn" aria-label={service.t}>
+                <img class="sv-media-img" src={media.thumb} alt="" loading="lazy" data-sv-poster />
+                <span class="sv-card-title">{service.t}</span>
+              </button>
+            </article>
+          );
+        })}
       </div>
-      <nav class="sv-dots" id="svDots" aria-label="Navegación de servicios">
-        {services.map((service, i) => (
-          <button
-            type="button"
-            class={`sv-dot${i === 0 ? ' is-on' : ''}`}
-            data-idx={i}
-            aria-label={`Servicio ${service.n}`}
-            aria-current={i === 0 ? 'true' : 'false'}
-          />
-        ))}
-      </nav>
-      <p class="sv-scroll-hint" aria-hidden="true">Desliza horizontalmente</p>
     </div>
   </div>
 </Panel>
-
-<div id="sv-video-modal" aria-hidden="true">
-  <div class="sv-modal-dialog" role="dialog" aria-modal="true" aria-label="Video de servicio">
-    <button type="button" class="sv-modal-close" aria-label="Cerrar">&times;</button>
-    <video id="sv-modal-video" controls playsinline preload="metadata"></video>
-  </div>
-</div>
