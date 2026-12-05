@@ -21,18 +21,16 @@ function isVideo(url: string) {
 
 function mediaFor(service: CredencialService, i: number) {
   const sample = SAMPLES[i % SAMPLES.length];
-  const uploaded = credencialAssetUrl(service.image);
-  const src = uploaded || sample.image;
-  const video = uploaded && isVideo(uploaded) ? uploaded : (sample.video || '');
-  return {
-    thumb: src,
-    image: video ? '' : src,
-    video,
-  };
+  const photo = credencialAssetUrl(service.image);
+  const clip = credencialAssetUrl(service.video);
+  const uploadedVid = clip || (photo && isVideo(photo) ? photo : '');
+  const video = uploadedVid || sample.video || '';
+  const src = photo && !isVideo(photo) ? photo : sample.image;
+  return { thumb: src, image: src, video };
 }
 
 const { section = {}, services = [] } = Astro.props;
-const first = mediaFor(services[0] ?? { n: '', t: '', d: '', tags: [], image: '' }, 0);
+const first = mediaFor(services[0] ?? { n: '', t: '', d: '', tags: [], image: '', video: '' }, 0);
 ---
 
 <Panel id="servcards" class="scene sv-scene" transition="deep" bgIntensity={2}>

@@ -19,7 +19,7 @@ export type CredencialSection = {
   team?: string;
 };
 
-export type CredencialService = { n: string; t: string; d: string; tags: string[]; image: string };
+export type CredencialService = { n: string; t: string; d: string; tags: string[]; image: string; video: string };
 export type CredencialCard = { icon: string; title: string[]; text: string };
 export type CredencialGeneramos = { n: string; icon: string; title: string; text: string };
 export type CredencialStat = { icon: string; count: number; prefix: string; suffix: string; label: string };
@@ -136,6 +136,7 @@ export function normalizeCredencial(body: unknown): Credencial | null {
             d: asString(row.d),
             tags: asStringList(row.tags),
             image: credencialAssetUrl(asString(row.image)),
+            video: credencialAssetUrl(asString(row.video)),
           };
         })
       : [],

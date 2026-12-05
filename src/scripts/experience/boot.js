@@ -134,11 +134,11 @@ function applyCredencial(cred) {
     ];
     sync(servicios.querySelector('#svStage'), '.svcard', cred.services, (node, service, i) => {
       const sample = samples[i % samples.length];
-      const uploaded = service.image || '';
-      const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(uploaded);
-      const video = isVid ? uploaded : (sample.video || '');
-      const image = uploaded && !isVid ? uploaded : (video ? '' : sample.image);
-      const thumb = uploaded && !isVid ? uploaded : sample.image;
+      const photo = service.image || '';
+      const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(photo);
+      const video = service.video || (isVid ? photo : '') || sample.video || '';
+      const image = photo && !isVid ? photo : sample.image;
+      const thumb = photo && !isVid ? photo : sample.image;
       node.dataset.image = image;
       node.dataset.video = video;
       node.dataset.lead = service.d || '';
@@ -155,9 +155,19 @@ function applyCredencial(cred) {
       text(servicios.querySelector('[data-sv-title]'), first.t);
       text(servicios.querySelector('[data-sv-lead]'), first.d);
       const hero = servicios.querySelector('[data-sv-hero-a]');
+      const clip = first.video || '';
+      const heroVid = servicios.querySelector('[data-sv-hero-video]');
+      if (heroVid) {
+        if (clip) {
+          heroVid.src = clip;
+          heroVid.classList.add('is-on');
+        } else {
+          heroVid.classList.remove('is-on');
+        }
+      }
       if (hero && first.image) {
         hero.src = first.image;
-        hero.classList.add('is-on');
+        if (!clip) hero.classList.add('is-on');
       }
     }
   }
