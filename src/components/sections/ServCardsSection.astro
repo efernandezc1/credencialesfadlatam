@@ -45,6 +45,9 @@ const first = mediaFor(services[0] ?? { n: '', t: '', d: '', tags: [], image: ''
       {section.eyebrow && <p class="sv-eyebrow">{section.eyebrow}</p>}
       <h2 class="sv-hero-title" data-sv-title>{services[0]?.t ?? ''}</h2>
       <p class="sv-hero-lead" data-sv-lead>{services[0]?.d ?? ''}</p>
+      <ul class="sv-tags" data-sv-tags hidden={!services[0]?.tags?.length}>
+        {(services[0]?.tags ?? []).map((tag) => <li>{tag}</li>)}
+      </ul>
     </div>
     <div class="sv-rail-wrap">
       <div class="sv-rail" id="svStage" role="list" data-lenis-prevent>
@@ -57,6 +60,7 @@ const first = mediaFor(services[0] ?? { n: '', t: '', d: '', tags: [], image: ''
               data-image={media.image}
               data-video={media.video}
               data-lead={service.d}
+              data-tags={JSON.stringify(service.tags ?? [])}
             >
               <button type="button" class="sv-media-btn" aria-label={service.t}>
                 <img class="sv-media-img" src={media.thumb} alt="" loading="lazy" data-sv-poster />

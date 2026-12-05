@@ -57,7 +57,7 @@ const CONTENT_LEAVES = [
   '.ecard', '.gcard', '.rcard', '.pcard', '.eco-cap', '.case', '.tool', '.dtf-node', '.team-bar',
   '.case h3', '.case .meta', '.ecard h3', '.ecard p', '.gcard h3', '.gcard p',
   '.pcard h3', '.pcard p', '.eco-cap h3', '.eco-cap p',
-  '.svcard', '.sv-hero-title', '.sv-hero-lead', '.sv-eyebrow',
+  '.svcard', '.sv-hero-title', '.sv-hero-lead', '.sv-eyebrow', '.sv-hero-bg', '.sv-hero-shade', '.sv-tags',
   '.rcard .big', '.rcard .lbl', '.pt-text', '.pt-item', '.sy-title', '.ge-title',
   '.ge-text', '.ge-bar',
   '.dt-step', '.dt-team', '.dt-bar',
@@ -116,12 +116,30 @@ function findActiveSceneIndex(sceneProgress) {
   return SCENES.length - 1;
 }
 
-function isPanelAllowed(index, activeIndex, activeLocal) {
-  if (index === activeIndex) return true;
-  // Crossfade corto en bordes (adelante y atrás) — solo opacity
-  if (index === activeIndex - 1 && activeLocal < 0.28) return true;
-  if (index === activeIndex + 1 && activeLocal > 0.72) return true;
-  return false;
+function boundaryFade(index) {
+  if (index < 0 || index >= SCENES.length - 1) {
+    const safe = clamp(index, 0, SCENES.length - 1);
+    const { start, end } = getSceneSegment(safe);
+    return Math.max(0.0001, (end - start) * 0.2);
+  }
+  const a = getSceneSegment(index);
+  const b = getSceneSegment(index + 1);
+  const span = Math.min(a.end - a.start, b.end - b.start);
+  const fat = SCENES[index].id === 'servcards' || SCENES[index + 1].id === 'servcards';
+  return Math.max(0.0001, span * (fat ? 0.4 : 0.26));
+}
+
+function sceneCoverage(p, index) {
+  const { start, end } = getSceneSegment(index);
+  const wIn = boundaryFade(index - 1);
+  const wOut = boundaryFade(index);
+  const fadeIn = index === 0
+    ? 1
+    : easeInOutSoft(clamp((p - (start - wIn)) / (2 * wIn), 0, 1));
+  const fadeOut = index === SCENES.length - 1
+    ? 1
+    : 1 - easeInOutSoft(clamp((p - (end - wOut)) / (2 * wOut), 0, 1));
+  return Math.min(fadeIn, fadeOut);
 }
 
 /** Detiene decode/type en curso y deja cada char con su texto original */
@@ -140,10 +158,12 @@ function killTextFX(inner) {
 
 function hideContentLeaves(inner) {
   if (!inner) return;
+  if (inner._enterTl) { inner._enterTl.kill(); inner._enterTl = null; }
   killTextFX(inner);
   inner.querySelectorAll('.tw-cursor').forEach((c) => c.remove());
-  // Solo desvanecimiento
-  gsap.set(getContentLeaves(inner), { opacity: 0, y: 0, x: 0, scale: 1, filter: 'none' });
+  const leaves = getContentLeaves(inner);
+  gsap.killTweensOf(leaves);
+  gsap.set(leaves, { opacity: 0, y: 0, x: 0, scale: 1, filter: 'none', overwrite: true });
   inner.querySelectorAll('.fx-words, .sech, .lead, .nh').forEach((el) => gsap.set(el, { opacity: 1 }));
   // Logo final: nunca ocultar con leaves (header ya se esconde en finalcover)
   forceFinalLogoVisible(inner);
@@ -162,14 +182,16 @@ function forceFinalLogoVisible(root) {
 
 function ensureContentVisible(inner) {
   if (!inner) return;
+  if (inner._enterTl) { inner._enterTl.kill(); inner._enterTl = null; }
   killTextFX(inner);
+  gsap.killTweensOf(getContentLeaves(inner));
   inner.querySelectorAll('.fx-words, .sech, .lead, .nh, .ih, .dt-title').forEach((el) => {
     gsap.set(el, { opacity: 1, clearProps: 'transform,filter' });
   });
   inner.querySelectorAll('.sv-eyebrow').forEach((el) => {
     gsap.set(el, { opacity: 1, y: 0, scale: 1, filter: 'none', clearProps: 'transform' });
   });
-  gsap.set(getContentLeaves(inner), { opacity: 1, y: 0, x: 0, scale: 1, filter: 'none' });
+  gsap.set(getContentLeaves(inner), { opacity: 1, y: 0, x: 0, scale: 1, filter: 'none', overwrite: true });
   forceFinalLogoVisible(inner);
   // chars de decode/type: visibles con su texto real
   const glyphs = inner.querySelectorAll('.c, .ch, .tc');
@@ -464,7 +486,8 @@ function renderScenes(sceneProgress, scrollingBack = false) {
     const id = SCENES[i].id;
     const { start: segStart, end: segEnd } = getSceneSegment(i);
 
-    if (!isPanelAllowed(i, activeIdx, activeLocal)) {
+    const panelOpacity = sceneCoverage(sceneProgress, i);
+    if (panelOpacity <= 0.02) {
       gsap.set(panel, { visibility: 'hidden', opacity: 0, zIndex: 0, pointerEvents: 'none' });
       panelPhase.set(id, 'hidden');
       animatedPanels.delete(id);
@@ -480,29 +503,9 @@ function renderScenes(sceneProgress, scrollingBack = false) {
     }
 
     let local = clamp((sceneProgress - segStart) / (segEnd - segStart), 0, 1);
-    // finalcover: logo pronto; estrellas ya corren desde panelOpacity > 0
     const contentShowAt = (id === 'vision' || id === 'proceso' || id === 'finalcover') ? 0 : CONTENT_SHOW_AT;
-    let fx = { ...(TRANSITIONS[SCENES[i].fx] || fxDeep)(local) };
-    // Salida = solo fade (todas las escenas)
-    if (local > EXIT_START) {
-      const t = easeInOutSoft((local - EXIT_START) / (1 - EXIT_START));
-      fx = { opacity: Math.max(0, 1 - t), z: 0, y: 0, blur: 0, scale: 1, rotX: 0, rotY: 0, skewX: 0, clip: 'none' };
-    }
-    const depthZ = 0;
-    const blur = 0;
-
     const inner = panel._inner;
     const bg = panel.querySelector('.bgfx');
-    const baseOpacity = fx.opacity ?? 1;
-    // Crossfade en bordes: vecino se desvanece (suave al ir atrás)
-    let panelOpacity = 0;
-    if (i === activeIdx) {
-      panelOpacity = baseOpacity;
-    } else if (i === activeIdx - 1 && activeLocal < 0.28) {
-      panelOpacity = clamp(1 - activeLocal / 0.28, 0, 1);
-    } else if (i === activeIdx + 1 && activeLocal > 0.72) {
-      panelOpacity = clamp((activeLocal - 0.72) / 0.28, 0, 1);
-    }
 
     panel.classList.toggle('is-active-scene', i === activeIdx && panelOpacity > 0.4);
 
@@ -513,7 +516,7 @@ function renderScenes(sceneProgress, scrollingBack = false) {
       opacity: panelOpacity,
       scale: 1,
       filter: 'none',
-      zIndex: i === activeIdx ? 20 : 10 + i,
+      zIndex: 8 + Math.round(panelOpacity * 12),
       pointerEvents: canInteract ? 'auto' : 'none',
       force3D: true,
     });
@@ -556,30 +559,14 @@ function renderScenes(sceneProgress, scrollingBack = false) {
       updateSpotlights(panel, local, Math.max(contentShowAt, 0.12));
     }
 
-    if (local > CONTENT_HIDE_AT || (CLEAN_EXIT_SCENES.has(id) && local > EXIT_START)) {
-      panelPhase.set(id, 'exit');
-      killIdleFloat(inner);
-      const exitStart = CLEAN_EXIT_SCENES.has(id) ? EXIT_START : CONTENT_HIDE_AT;
-      applyContentExit(inner, (local - exitStart) / (1 - exitStart));
-      animatedPanels.delete(id);
-      // No resetIntegraWords aquí: volvía a ESTRATEGIA grande mientras el panel aún se ve
-      if (id === 'industrias') stopIndustriasCycle(panel);
-      if (id === 'servcards') stopServcardsAuto();
-      if (id === 'gestion') resetGestion(panel);
-      if (id === 'resultados') resetCounters(panel);
-    } else if (local < contentShowAt) {
-      panelPhase.set(id, scrollingBack ? 'exit' : 'enter');
+    if (local < contentShowAt && !scrollingBack && !animatedPanels.has(id)) {
+      panelPhase.set(id, 'enter');
       killIdleFloat(inner);
       if (id === 'vision' && i === activeIdx) {
         ensureContentVisible(inner);
-      } else if (scrollingBack) {
-        // Atrás: desvanecer en vez de cortar
-        const t = contentShowAt > 0 ? 1 - local / contentShowAt : 1;
-        applyContentExit(inner, clamp(t, 0, 1));
       } else {
         hideContentLeaves(inner);
       }
-      animatedPanels.delete(id);
       if (id === 'integra') resetIntegraWords(panel);
       if (id === 'industrias') stopIndustriasCycle(panel);
       if (id === 'servcards') stopServcardsAuto();
@@ -598,7 +585,7 @@ function renderScenes(sceneProgress, scrollingBack = false) {
       // forma: el gsap.set() repetido pisaba el tween ya en curso.
       if (!animatedPanels.has(id)) {
         animatedPanels.add(id);
-        if (!REDUCED_MOTION && !fastScroll) {
+        if (!REDUCED_MOTION && !fastScroll && !scrollingBack) {
           ensureContentVisible(inner);
           playPanelEnter(panel, id);
         } else {
@@ -774,7 +761,7 @@ function scrollToScene(index, opts = {}) {
   const target = trigger.start + globalP * (trigger.end - trigger.start);
   const token = beginKbdNav(index);
   // Atrás: más lento → el fade se lee; adelante: un poco más vivo
-  const duration = opts.reverse ? 1.75 : 1.35;
+  const duration = 1.35;
   lenis.scrollTo(target, {
     duration,
     easing: kbdScrollEase,
@@ -1246,7 +1233,9 @@ function playPanelEnter(panel, id) {
   // immediateRender:true => el estado "oculto" del .from() se aplica en este
   // mismo tick síncrono (no en el siguiente frame). Sin esto, ensureContentVisible
   // deja el contenido visible un frame => flash "se ve, desaparece y anima".
+  if (inner._enterTl) inner._enterTl.kill();
   const tl = gsap.timeline({ defaults: { ease: 'power1.out', immediateRender: true } });
+  inner._enterTl = tl;
 
   if (id === 'finalcover') {
     forceFinalLogoVisible(inner);
@@ -1509,18 +1498,22 @@ function initServicesCards() {
 }
 
 function playServcardsEnter(inner, tl) {
-  const copy = inner.querySelectorAll('.sv-eyebrow, .sv-hero-title, .sv-hero-lead');
+  const plate = inner.querySelectorAll('.sv-hero-bg, .sv-hero-shade');
+  const copy = inner.querySelectorAll('.sv-eyebrow, .sv-hero-title, .sv-hero-lead, .sv-tags');
   const cards = [...inner.querySelectorAll('.svcard')];
+  if (plate.length) {
+    tl.from(plate, { opacity: 0, duration: 1.15, ease: 'power1.inOut' }, 0);
+  }
   if (copy.length) {
-    tl.from(copy, { opacity: 0, duration: 0.8, stagger: 0.04, ease: 'power1.inOut' }, 0);
+    tl.from(copy, { opacity: 0, duration: 0.95, stagger: 0.05, ease: 'power1.inOut' }, 0.12);
   }
   if (cards.length) {
     tl.from(cards, {
       opacity: 0,
-      duration: 0.85,
-      stagger: 0.08,
+      duration: 1.0,
+      stagger: 0.06,
       ease: 'power1.inOut',
-    }, 0.12);
+    }, 0.18);
   }
 }
 
@@ -1734,6 +1727,22 @@ function setServHero(index) {
   const name = card.querySelector('.sv-card-title')?.textContent || '';
   if (title) title.textContent = name;
   if (lead) lead.textContent = card.dataset.lead || '';
+  const tagList = hero.querySelector('[data-sv-tags]');
+  if (tagList) {
+    let labels = [];
+    try { labels = JSON.parse(card.dataset.tags || '[]'); } catch { labels = null; }
+    if (!Array.isArray(labels)) {
+      labels = (card.dataset.tags || '').split(/\s*,\s*/).filter(Boolean);
+    }
+    tagList.replaceChildren();
+    labels.forEach((label) => {
+      if (!label) return;
+      const li = document.createElement('li');
+      li.textContent = String(label);
+      tagList.append(li);
+    });
+    tagList.hidden = labels.length === 0;
+  }
   const videoSrc = card.getAttribute('data-video') || card.dataset.video || '';
   const imageSrc = card.getAttribute('data-image') || card.dataset.image || '';
   const video = hero.querySelector('[data-sv-hero-video]');
@@ -2759,7 +2768,10 @@ function initKeyboardNav() {
       return;
     }
 
-    // ATRÁS: sin “asentar exit” brusco — va directo a la escena previa con fade largo
+    if (typeof kbdNavKind !== 'number' && local > EXIT_START - 0.04) {
+      scrollToScene(current, { reverse: true });
+      return;
+    }
     if (current <= 0) {
       scrollToIntroVideo();
       return;

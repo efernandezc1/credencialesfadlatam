@@ -69,6 +69,14 @@ function asStringList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === 'string');
 }
 
+function asTags(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => asTags(item));
+  }
+  if (typeof value !== 'string') return [];
+  return value.split(/\s*,\s*/).map((tag) => tag.trim()).filter(Boolean);
+}
+
 function asNumber(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
@@ -134,7 +142,7 @@ export function normalizeCredencial(body: unknown): Credencial | null {
             n: asString(row.n),
             t: asString(row.t),
             d: asString(row.d),
-            tags: asStringList(row.tags),
+            tags: asTags(row.tags),
             image: credencialAssetUrl(asString(row.image)),
             video: credencialAssetUrl(asString(row.video)),
           };

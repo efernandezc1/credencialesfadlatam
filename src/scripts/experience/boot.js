@@ -16,6 +16,18 @@ function lines(el, list) {
   });
 }
 
+function tags(el, list) {
+  if (!el) return;
+  const items = Array.isArray(list) ? list.filter(Boolean) : [];
+  el.replaceChildren();
+  items.forEach((label) => {
+    const li = document.createElement('li');
+    li.textContent = label;
+    el.append(li);
+  });
+  el.hidden = items.length === 0;
+}
+
 function icon(root, name) {
   const node = root?.querySelector('iconify-icon');
   if (node && name) node.setAttribute('icon', name);
@@ -142,6 +154,7 @@ function applyCredencial(cred) {
       node.dataset.image = image;
       node.dataset.video = video;
       node.dataset.lead = service.d || '';
+      node.dataset.tags = JSON.stringify(Array.isArray(service.tags) ? service.tags : []);
       node.classList.toggle('is-on', i === 0);
       node.classList.add('has-image');
       text(node.querySelector('.sv-card-title'), service.t);
@@ -154,6 +167,7 @@ function applyCredencial(cred) {
     if (first) {
       text(servicios.querySelector('[data-sv-title]'), first.t);
       text(servicios.querySelector('[data-sv-lead]'), first.d);
+      tags(servicios.querySelector('[data-sv-tags]'), first.tags);
       const hero = servicios.querySelector('[data-sv-hero-a]');
       const clip = first.video || '';
       const heroVid = servicios.querySelector('[data-sv-hero-video]');
